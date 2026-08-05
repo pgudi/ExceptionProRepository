@@ -13,6 +13,7 @@ public class PostResponse {
     private String accountType;
     private String postDescription;
     private List<String> attachedMedia;
+    private List<String> mediaThumbnails;
     private LocalDateTime dateCreated;
     private LocalDateTime lastUpdated;
     private String visibility;
@@ -23,19 +24,29 @@ public class PostResponse {
     private String status;
     private List<CommentResponse> comments;
     private boolean likedByCurrentUser;
+    private boolean savedByCurrentUser;
+    private boolean reportedByCurrentUser;
+
 
     public static class CommentResponse {
         private UUID id;
         private UUID userId;
+        private String userEmail;
         private String userName;
         private String commentText;
         private LocalDateTime dateCreated;
+        private int numLikes;
+        private boolean likedByCurrentUser;
+        private List<CommentResponse> replies;
 
         public UUID getId() { return id; }
         public void setId(UUID id) { this.id = id; }
 
         public UUID getUserId() { return userId; }
         public void setUserId(UUID userId) { this.userId = userId; }
+
+        public String getUserEmail() { return userEmail; }
+        public void setUserEmail(String userEmail) { this.userEmail = userEmail; }
 
         public String getUserName() { return userName; }
         public void setUserName(String userName) { this.userName = userName; }
@@ -45,6 +56,15 @@ public class PostResponse {
 
         public LocalDateTime getDateCreated() { return dateCreated; }
         public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
+
+        public int getNumLikes() { return numLikes; }
+        public void setNumLikes(int numLikes) { this.numLikes = numLikes; }
+
+        public boolean isLikedByCurrentUser() { return likedByCurrentUser; }
+        public void setLikedByCurrentUser(boolean likedByCurrentUser) { this.likedByCurrentUser = likedByCurrentUser; }
+
+        public List<CommentResponse> getReplies() { return replies; }
+        public void setReplies(List<CommentResponse> replies) { this.replies = replies; }
     }
 
     // Getters and Setters
@@ -68,6 +88,9 @@ public class PostResponse {
 
     public List<String> getAttachedMedia() { return attachedMedia; }
     public void setAttachedMedia(List<String> attachedMedia) { this.attachedMedia = attachedMedia; }
+
+    public List<String> getMediaThumbnails() { return mediaThumbnails; }
+    public void setMediaThumbnails(List<String> mediaThumbnails) { this.mediaThumbnails = mediaThumbnails; }
 
     public LocalDateTime getDateCreated() { return dateCreated; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
@@ -98,4 +121,18 @@ public class PostResponse {
 
     public boolean isLikedByCurrentUser() { return likedByCurrentUser; }
     public void setLikedByCurrentUser(boolean likedByCurrentUser) { this.likedByCurrentUser = likedByCurrentUser; }
+
+    public boolean isSavedByCurrentUser() { return savedByCurrentUser; }
+    public void setSavedByCurrentUser(boolean savedByCurrentUser) { this.savedByCurrentUser = savedByCurrentUser; }
+
+    public boolean isReportedByCurrentUser() { return reportedByCurrentUser; }
+    public void setReportedByCurrentUser(boolean reportedByCurrentUser) { this.reportedByCurrentUser = reportedByCurrentUser; }
+
+    private List<String> likedByUserNames;
+    public List<String> getLikedByUserNames() { return likedByUserNames; }
+    public void setLikedByUserNames(List<String> likedByUserNames) { this.likedByUserNames = likedByUserNames; }
+
+    private String userEmail;
+    public String getUserEmail() { return userEmail; }
+    public void setUserEmail(String userEmail) { this.userEmail = userEmail; }
 }

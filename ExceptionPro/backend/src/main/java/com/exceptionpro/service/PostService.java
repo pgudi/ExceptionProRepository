@@ -3,9 +3,11 @@ package com.exceptionpro.service;
 import com.exceptionpro.dto.PostRequest;
 import com.exceptionpro.dto.PostResponse;
 import com.exceptionpro.entity.*;
+import com.exceptionpro.entity.Comment;
 import com.exceptionpro.repository.CommentRepository;
 import com.exceptionpro.repository.PostRepository;
 import com.exceptionpro.repository.UserRepository;
+import com.exceptionpro.repository.PostReportRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -19,11 +21,14 @@ public class PostService {
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
+    private final PostReportRepository postReportRepository;
 
-    public PostService(PostRepository postRepository, CommentRepository commentRepository, UserRepository userRepository) {
+    public PostService(PostRepository postRepository, CommentRepository commentRepository,
+            UserRepository userRepository, PostReportRepository postReportRepository) {
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
         this.userRepository = userRepository;
+        this.postReportRepository = postReportRepository;
     }
 
     public PostResponse createPost(PostRequest request, String userEmail) {
@@ -40,11 +45,20 @@ public class PostService {
         post.setProfilePicture(avatar);
         post.setAccountType(user.getAccountType() != null ? user.getAccountType() : "Unknown");
         post.setPostDescription(request.getPostDescription());
-        
+
         if (request.getAttachedMedia() != null && !request.getAttachedMedia().isEmpty()) {
+            if (request.getAttachedMedia().size() > 10) {
+                throw new IllegalArgumentException("Maximum of 10 attachments are allowed per post.");
+            }
             post.setAttachedMedia(String.join(",", request.getAttachedMedia()));
         } else {
             post.setAttachedMedia("");
+        }
+
+        if (request.getMediaThumbnails() != null && !request.getMediaThumbnails().isEmpty()) {
+            post.setMediaThumbnails(String.join(",", request.getMediaThumbnails()));
+        } else {
+            post.setMediaThumbnails("");
         }
 
         post.setVisibility(request.getVisibility() != null ? request.getVisibility() : "PUBLIC");
@@ -80,7 +94,7 @@ public class PostService {
         postRepository.save(post);
     }
 
-    public void addComment(UUID postId, String commentText, String userEmail) {
+    public void addComment(UUID postId, String commentText, UUID parentId, String userEmail) {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("Post not found"));
         User user = userRepository.findByEmailFetchProfiles(userEmail)
@@ -94,6 +108,12 @@ public class PostService {
         comment.setCommentText(commentText);
         comment.setDateCreated(LocalDateTime.now());
 
+        if (parentId != null) {
+            Comment parent = commentRepository.findById(parentId)
+                    .orElseThrow(() -> new IllegalArgumentException("Parent comment not found"));
+            comment.setParent(parent);
+        }
+
         commentRepository.save(comment);
 
         post.setNumComments(post.getNumComments() + 1);
@@ -106,8 +126,8 @@ public class PostService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        // Only author or admin can delete
-        if (!post.getUser().getId().equals(user.getId()) && !"ROLE_ADMIN".equals(user.getRole())) {
+        // Only author can delete
+        if (!post.getUser().getId().equals(user.getId())) {
             throw new IllegalArgumentException("Unauthorized to delete this post");
         }
 
@@ -131,6 +151,45 @@ public class PostService {
         }
     }
 
+    public boolean savePost(UUID postId, String userEmail) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("Post not found"));
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        boolean saved;
+        if (post.getSavedByUsers().contains(user)) {
+            post.getSavedByUsers().remove(user);
+            saved = false;
+        } else {
+            post.getSavedByUsers().add(user);
+            saved = true;
+        }
+        postRepository.save(post);
+        return saved;
+    }
+
+    public void reportPost(UUID postId, String reason, String comments, String userEmail) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("Post not found"));
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (postReportRepository.existsByPostIdAndUserEmail(postId, userEmail)) {
+            throw new IllegalArgumentException("You have already reported this post");
+        }
+
+        PostReport report = new PostReport();
+        report.setId(UUID.randomUUID());
+        report.setPost(post);
+        report.setUser(user);
+        report.setReason(reason);
+        report.setComments(comments);
+        report.setDateCreated(LocalDateTime.now());
+
+        postReportRepository.save(report);
+    }
+
     private String resolveDisplayName(User user) {
         if ("Individual".equalsIgnoreCase(user.getAccountType()) && user.getIndividualProfile() != null) {
             return user.getIndividualProfile().getFirstName() + " " + user.getIndividualProfile().getLastName();
@@ -148,6 +207,7 @@ public class PostService {
         PostResponse res = new PostResponse();
         res.setId(post.getId());
         res.setUserId(post.getUser().getId());
+        res.setUserEmail(post.getUser().getEmail());
         res.setUserName(post.getUserName());
         res.setProfilePicture(post.getProfilePicture());
         res.setAccountType(post.getAccountType());
@@ -157,6 +217,12 @@ public class PostService {
             res.setAttachedMedia(Arrays.asList(post.getAttachedMedia().split(",")));
         } else {
             res.setAttachedMedia(new ArrayList<>());
+        }
+
+        if (post.getMediaThumbnails() != null && !post.getMediaThumbnails().isBlank()) {
+            res.setMediaThumbnails(Arrays.asList(post.getMediaThumbnails().split(",")));
+        } else {
+            res.setMediaThumbnails(new ArrayList<>());
         }
 
         res.setDateCreated(post.getDateCreated());
@@ -169,18 +235,121 @@ public class PostService {
         res.setStatus(post.getStatus());
 
         res.setLikedByCurrentUser(currentUser != null && post.getLikedByUsers().contains(currentUser));
+        res.setSavedByCurrentUser(currentUser != null && post.getSavedByUsers().contains(currentUser));
+        res.setReportedByCurrentUser(currentUser != null && postReportRepository.existsByPostIdAndUserEmail(post.getId(), currentUser.getEmail()));
+        res.setLikedByUserNames(post.getLikedByUsers().stream()
+                .map(this::resolveDisplayName)
+                .collect(Collectors.toList()));
 
-        List<Comment> comments = commentRepository.findByPostOrderByDateCreatedAsc(post);
-        res.setComments(comments.stream().map(c -> {
-            PostResponse.CommentResponse cr = new PostResponse.CommentResponse();
-            cr.setId(c.getId());
-            cr.setUserId(c.getUser().getId());
-            cr.setUserName(c.getUserName());
-            cr.setCommentText(c.getCommentText());
-            cr.setDateCreated(c.getDateCreated());
-            return cr;
-        }).collect(Collectors.toList()));
+        List<Comment> comments = commentRepository.findByPostAndParentIsNullOrderByDateCreatedAsc(post);
+        res.setComments(comments.stream()
+                .map(c -> mapCommentToResponse(c, currentUser))
+                .collect(Collectors.toList()));
 
         return res;
     }
+
+    public void editComment(UUID commentId, String commentText, String userEmail) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new IllegalArgumentException("Comment not found"));
+
+        if (!comment.getUser().getEmail().equalsIgnoreCase(userEmail)) {
+            throw new IllegalArgumentException("You are not authorized to edit this comment");
+        }
+
+        comment.setCommentText(commentText);
+        commentRepository.save(comment);
+    }
+
+    public void deleteComment(UUID commentId, String userEmail) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new IllegalArgumentException("Comment not found"));
+
+        if (!comment.getUser().getEmail().equalsIgnoreCase(userEmail)) {
+            throw new IllegalArgumentException("You are not authorized to delete this comment");
+        }
+
+        Post post = comment.getPost();
+        commentRepository.delete(comment);
+
+        if (post.getNumComments() > 0) {
+            post.setNumComments(post.getNumComments() - 1);
+            postRepository.save(post);
+        }
+    }
+
+    private PostResponse.CommentResponse mapCommentToResponse(Comment c, User currentUser) {
+        PostResponse.CommentResponse cr = new PostResponse.CommentResponse();
+        cr.setId(c.getId());
+        cr.setUserId(c.getUser().getId());
+        cr.setUserEmail(c.getUser().getEmail());
+        cr.setUserName(c.getUserName());
+        cr.setCommentText(c.getCommentText());
+        cr.setDateCreated(c.getDateCreated());
+        cr.setNumLikes(c.getNumLikes());
+        cr.setLikedByCurrentUser(currentUser != null && c.getLikedByUsers().contains(currentUser));
+
+        List<Comment> sortedReplies = new ArrayList<>(c.getReplies());
+        sortedReplies.sort(Comparator.comparing(Comment::getDateCreated));
+        cr.setReplies(sortedReplies.stream()
+                .map(reply -> mapCommentToResponse(reply, currentUser))
+                .collect(Collectors.toList()));
+
+        return cr;
+    }
+
+    public void likeComment(UUID commentId, String userEmail) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new IllegalArgumentException("Comment not found"));
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (comment.getLikedByUsers().contains(user)) {
+            comment.getLikedByUsers().remove(user);
+            comment.setNumLikes(Math.max(0, comment.getNumLikes() - 1));
+        } else {
+            comment.getLikedByUsers().add(user);
+            comment.setNumLikes(comment.getNumLikes() + 1);
+        }
+        commentRepository.save(comment);
+    }
+
+    public PostResponse editPost(UUID postId, PostRequest request, String userEmail) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new IllegalArgumentException("Post not found"));
+        User user = userRepository.findByEmailFetchProfiles(userEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // Only author can edit
+        if (!post.getUser().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("Unauthorized to edit this post");
+        }
+
+        post.setPostDescription(request.getPostDescription());
+
+        if (request.getAttachedMedia() != null) {
+            if (request.getAttachedMedia().size() > 10) {
+                throw new IllegalArgumentException("Maximum of 10 attachments are allowed per post.");
+            }
+            post.setAttachedMedia(String.join(",", request.getAttachedMedia()));
+        } else {
+            post.setAttachedMedia("");
+        }
+
+        if (request.getMediaThumbnails() != null) {
+            post.setMediaThumbnails(String.join(",", request.getMediaThumbnails()));
+        } else {
+            post.setMediaThumbnails("");
+        }
+
+        if (request.getVisibility() != null) {
+            post.setVisibility(request.getVisibility());
+        }
+
+        post.setLastUpdated(LocalDateTime.now());
+
+        Post saved = postRepository.save(post);
+        return mapToResponse(saved, user);
+    }
 }
+

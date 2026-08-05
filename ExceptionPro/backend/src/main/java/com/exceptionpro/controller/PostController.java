@@ -29,11 +29,15 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity<PostResponse> createPost(Principal principal, @RequestBody PostRequest request) {
+    public ResponseEntity<?> createPost(Principal principal, @RequestBody PostRequest request) {
         if (principal == null) {
             return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.ok(postService.createPost(request, principal.getName()));
+        try {
+            return ResponseEntity.ok(postService.createPost(request, principal.getName()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 
     @DeleteMapping("/{id}")
@@ -44,6 +48,18 @@ public class PostController {
         try {
             postService.deletePost(id, principal.getName());
             return ResponseEntity.ok(Map.of("message", "Post deleted successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> editPost(Principal principal, @PathVariable UUID id, @RequestBody PostRequest request) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        try {
+            return ResponseEntity.ok(postService.editPost(id, request, principal.getName()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
@@ -71,8 +87,16 @@ public class PostController {
         if (text == null || text.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Comment text cannot be empty"));
         }
+        UUID parentId = null;
+        if (request.get("parentId") != null && !request.get("parentId").isBlank()) {
+            try {
+                parentId = UUID.fromString(request.get("parentId"));
+            } catch (IllegalArgumentException e) {
+                // Ignore invalid UUID format
+            }
+        }
         try {
-            postService.addComment(id, text, principal.getName());
+            postService.addComment(id, text, parentId, principal.getName());
             return ResponseEntity.ok(Map.of("message", "Comment added successfully"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
@@ -90,4 +114,79 @@ public class PostController {
         postService.recordShare(id);
         return ResponseEntity.ok(Map.of("message", "Share recorded"));
     }
+
+    @PostMapping("/{id}/save")
+    public ResponseEntity<?> savePost(Principal principal, @PathVariable UUID id) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        try {
+            boolean saved = postService.savePost(id, principal.getName());
+            return ResponseEntity.ok(Map.of("message", "Post save status updated", "saved", saved));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/report")
+    public ResponseEntity<?> reportPost(Principal principal, @PathVariable UUID id, @RequestBody Map<String, String> request) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        String reason = request.get("reason");
+        String comments = request.get("comments");
+        if (reason == null || reason.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Report reason cannot be empty"));
+        }
+        try {
+            postService.reportPost(id, reason, comments, principal.getName());
+            return ResponseEntity.ok(Map.of("message", "Post reported successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/comments/{commentId}")
+    public ResponseEntity<?> editComment(Principal principal, @PathVariable UUID commentId, @RequestBody Map<String, String> request) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        String text = request.get("commentText");
+        if (text == null || text.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Comment text cannot be empty"));
+        }
+        try {
+            postService.editComment(commentId, text, principal.getName());
+            return ResponseEntity.ok(Map.of("message", "Comment edited successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/comments/{commentId}")
+    public ResponseEntity<?> deleteComment(Principal principal, @PathVariable UUID commentId) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        try {
+            postService.deleteComment(commentId, principal.getName());
+            return ResponseEntity.ok(Map.of("message", "Comment deleted successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/comments/{commentId}/like")
+    public ResponseEntity<?> likeComment(Principal principal, @PathVariable UUID commentId) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        try {
+            postService.likeComment(commentId, principal.getName());
+            return ResponseEntity.ok(Map.of("message", "Comment like toggled"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
 }
+

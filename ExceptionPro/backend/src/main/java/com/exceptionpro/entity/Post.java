@@ -32,6 +32,9 @@ public class Post {
     @Column(name = "attached_media", columnDefinition = "TEXT")
     private String attachedMedia; // Store comma-separated paths or URLs
 
+    @Column(name = "media_thumbnails", columnDefinition = "TEXT")
+    private String mediaThumbnails;
+
     @Column(name = "date_created", nullable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 
@@ -64,6 +67,15 @@ public class Post {
     )
     private Set<User> likedByUsers = new HashSet<>();
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "post_saves",
+        joinColumns = @JoinColumn(name = "post_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private Set<User> savedByUsers = new HashSet<>();
+
+
     // Getters and Setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -85,6 +97,9 @@ public class Post {
 
     public String getAttachedMedia() { return attachedMedia; }
     public void setAttachedMedia(String attachedMedia) { this.attachedMedia = attachedMedia; }
+
+    public String getMediaThumbnails() { return mediaThumbnails; }
+    public void setMediaThumbnails(String mediaThumbnails) { this.mediaThumbnails = mediaThumbnails; }
 
     public LocalDateTime getDateCreated() { return dateCreated; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
@@ -112,4 +127,7 @@ public class Post {
 
     public Set<User> getLikedByUsers() { return likedByUsers; }
     public void setLikedByUsers(Set<User> likedByUsers) { this.likedByUsers = likedByUsers; }
+
+    public Set<User> getSavedByUsers() { return savedByUsers; }
+    public void setSavedByUsers(Set<User> savedByUsers) { this.savedByUsers = savedByUsers; }
 }

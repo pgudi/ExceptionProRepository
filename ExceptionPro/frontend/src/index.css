@@ -682,3 +682,115 @@ body {
     gap: 0;
   }
 }
+
+/* Custom horizontal image navigation component styles */
+.image-nav-container {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+}
+
+.horizontal-image-nav {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* Hide scrollbars */
+  padding: 0;
+  margin: 0;
+}
+
+/* Hide scrollbar for Chrome/Safari */
+.horizontal-image-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-scroll-btn {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--text-primary);
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  font-size: 1.15rem;
+  font-weight: bold;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 0;
+}
+
+.nav-scroll-btn:hover {
+  background: #ffffff;
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  transform: translateY(-50%) scale(1.06);
+  box-shadow: var(--shadow-md);
+}
+
+.nav-scroll-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.scroll-left {
+  left: 16px;
+}
+
+.scroll-right {
+  right: 16px;
+}
+
+.nav-image-card {
+  flex: 0 0 100%; /* Takes exactly 100% of feed window width! */
+  width: 100%;
+  height: 420px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg-tertiary);
+}
+
+.nav-image-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* Contain the image within the window */
+  background: var(--bg-tertiary);
+  transition: transform 0.5s ease;
+}
+
+.nav-image-card:hover img {
+  transform: scale(1.02); /* Subtle zoom */
+}
+
+.nav-image-badge {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  z-index: 5;
+}
+
+
+

@@ -36,8 +36,39 @@ public class FileUploadController {
             String originalFilename = file.getOriginalFilename();
             String extension = "";
             if (originalFilename != null && originalFilename.contains(".")) {
-                extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+                extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
             }
+
+            boolean isImage = extension.equals(".jpg") || extension.equals(".jpeg") || 
+                              extension.equals(".png") || extension.equals(".webp");
+            boolean isVideo = extension.equals(".mp4") || extension.equals(".mov") || 
+                              extension.equals(".avi") || extension.equals(".webm");
+            boolean isDocument = extension.equals(".pdf") || extension.equals(".doc") || 
+                                 extension.equals(".docx") || extension.equals(".xls") || 
+                                 extension.equals(".xlsx") || extension.equals(".ppt") || 
+                                 extension.equals(".pptx");
+
+            if (!isImage && !isVideo && !isDocument) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Unsupported file format. Only JPG, JPEG, PNG, WEBP images, MP4, MOV, AVI, WEBM videos, and PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX documents are supported."));
+            }
+
+            if (isImage) {
+                long maxSizeInBytes = 20L * 1024 * 1024;
+                if (file.getSize() > maxSizeInBytes) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Image size exceeds the maximum limit of 20 MB."));
+                }
+            } else if (isVideo) {
+                long maxSizeInBytes = 200L * 1024 * 1024;
+                if (file.getSize() > maxSizeInBytes) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Video size exceeds the maximum limit of 200 MB."));
+                }
+            } else {
+                long maxSizeInBytes = 25L * 1024 * 1024;
+                if (file.getSize() > maxSizeInBytes) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Document size exceeds the maximum limit of 25 MB."));
+                }
+            }
+
             String filename = UUID.randomUUID().toString() + extension;
             Path filePath = uploadDir.resolve(filename);
             

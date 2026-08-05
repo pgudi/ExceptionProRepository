@@ -9,5 +9,5 @@ import java.util.UUID;
 
 @Repository
 public interface CommentRepository extends JpaRepository<Comment, UUID> {
-    List<Comment> findByPostOrderByDateCreatedAsc(Post post);
+    List<Comment> findByPostAndParentIsNullOrderByDateCreatedAsc(Post post);
 }
