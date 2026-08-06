@@ -236,7 +236,8 @@ public class PostService {
 
         res.setLikedByCurrentUser(currentUser != null && post.getLikedByUsers().contains(currentUser));
         res.setSavedByCurrentUser(currentUser != null && post.getSavedByUsers().contains(currentUser));
-        res.setReportedByCurrentUser(currentUser != null && postReportRepository.existsByPostIdAndUserEmail(post.getId(), currentUser.getEmail()));
+        res.setReportedByCurrentUser(currentUser != null
+                && postReportRepository.existsByPostIdAndUserEmail(post.getId(), currentUser.getEmail()));
         res.setLikedByUserNames(post.getLikedByUsers().stream()
                 .map(this::resolveDisplayName)
                 .collect(Collectors.toList()));
@@ -352,4 +353,3 @@ public class PostService {
         return mapToResponse(saved, user);
     }
 }
-

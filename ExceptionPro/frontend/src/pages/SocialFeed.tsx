@@ -167,14 +167,14 @@ const XlsxPreview: React.FC<XlsxPreviewProps> = ({ url }) => {
         if (!res.ok) throw new Error('Failed to fetch file');
         const buffer = await res.arrayBuffer();
         const workbook = XLSX.read(buffer, { type: 'array' });
-        
+
         // Read the first worksheet
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
-        
+
         // Convert worksheet to HTML
         const sheetHtml = XLSX.utils.sheet_to_html(worksheet);
-        
+
         if (active) {
           setHtml(sheetHtml);
           setLoading(false);
@@ -218,8 +218,8 @@ const XlsxPreview: React.FC<XlsxPreviewProps> = ({ url }) => {
               font-weight: 600;
             }
           `}</style>
-          <div 
-            dangerouslySetInnerHTML={{ __html: html }} 
+          <div
+            dangerouslySetInnerHTML={{ __html: html }}
             className="xlsx-preview-table"
           />
         </div>
@@ -251,9 +251,9 @@ const PptxPreview: React.FC<PptxPreviewProps> = ({ url }) => {
         const res = await fetch(url);
         if (!res.ok) throw new Error('Failed to fetch file');
         const buffer = await res.arrayBuffer();
-        
+
         const zip = await JSZip.loadAsync(buffer);
-        const slideFiles = Object.keys(zip.files).filter(path => 
+        const slideFiles = Object.keys(zip.files).filter(path =>
           path.startsWith('ppt/slides/slide') && path.endsWith('.xml')
         );
 
@@ -312,7 +312,7 @@ const PptxPreview: React.FC<PptxPreviewProps> = ({ url }) => {
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#1e293b', color: '#fff', position: 'relative' }}>
-      
+
       {/* Slide Canvas Area */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '2rem', overflow: 'auto', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', textAlign: 'center' }}>
         <div style={{ maxWidth: '90%' }}>
@@ -321,12 +321,12 @@ const PptxPreview: React.FC<PptxPreviewProps> = ({ url }) => {
               // Guess header vs body
               const isHeader = idx === 0 && text.length < 50;
               return (
-                <div 
-                  key={idx} 
-                  style={{ 
-                    fontSize: isHeader ? '1.4rem' : '0.95rem', 
+                <div
+                  key={idx}
+                  style={{
+                    fontSize: isHeader ? '1.4rem' : '0.95rem',
                     fontWeight: isHeader ? '700' : '400',
-                    lineHeight: '1.6', 
+                    lineHeight: '1.6',
                     marginBottom: isHeader ? '1.5rem' : '0.75rem',
                     color: isHeader ? '#f8fafc' : '#cbd5e1'
                   }}
@@ -351,13 +351,13 @@ const PptxPreview: React.FC<PptxPreviewProps> = ({ url }) => {
             type="button"
             disabled={activeSlide === 0}
             onClick={() => setActiveSlide(prev => Math.max(0, prev - 1))}
-            style={{ 
-              background: activeSlide === 0 ? '#1e293b' : '#3b82f6', 
-              color: activeSlide === 0 ? '#64748b' : '#fff', 
-              border: 'none', 
-              borderRadius: '4px', 
-              padding: '4px 10px', 
-              fontSize: '0.75rem', 
+            style={{
+              background: activeSlide === 0 ? '#1e293b' : '#3b82f6',
+              color: activeSlide === 0 ? '#64748b' : '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              padding: '4px 10px',
+              fontSize: '0.75rem',
               cursor: activeSlide === 0 ? 'not-allowed' : 'pointer'
             }}
           >
@@ -367,13 +367,13 @@ const PptxPreview: React.FC<PptxPreviewProps> = ({ url }) => {
             type="button"
             disabled={activeSlide === slides.length - 1}
             onClick={() => setActiveSlide(prev => Math.min(slides.length - 1, prev + 1))}
-            style={{ 
-              background: activeSlide === slides.length - 1 ? '#1e293b' : '#3b82f6', 
-              color: activeSlide === slides.length - 1 ? '#64748b' : '#fff', 
-              border: 'none', 
-              borderRadius: '4px', 
-              padding: '4px 10px', 
-              fontSize: '0.75rem', 
+            style={{
+              background: activeSlide === slides.length - 1 ? '#1e293b' : '#3b82f6',
+              color: activeSlide === slides.length - 1 ? '#64748b' : '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              padding: '4px 10px',
+              fontSize: '0.75rem',
               cursor: activeSlide === slides.length - 1 ? 'not-allowed' : 'pointer'
             }}
           >
@@ -443,13 +443,13 @@ export const PostAttachments: React.FC<PostAttachmentsProps> = ({ attachedMedia,
       {images.length > 0 && (
         <>
           {images.length === 1 ? (
-            <div 
-              style={{ 
-                width: '100%', 
-                maxHeight: '450px', 
-                borderRadius: '12px', 
-                overflow: 'hidden', 
-                border: '1px solid var(--border-color)', 
+            <div
+              style={{
+                width: '100%',
+                maxHeight: '450px',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                border: '1px solid var(--border-color)',
                 background: 'var(--bg-tertiary)',
                 display: 'flex',
                 alignItems: 'center',
@@ -474,7 +474,7 @@ export const PostAttachments: React.FC<PostAttachmentsProps> = ({ attachedMedia,
               </button>
 
               {/* Scrollable Container */}
-              <div 
+              <div
                 ref={scrollRef}
                 className="horizontal-image-nav"
               >
@@ -508,15 +508,15 @@ export const PostAttachments: React.FC<PostAttachmentsProps> = ({ attachedMedia,
       {videos.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {videos.map((vid, idx) => (
-            <div 
-              key={idx} 
-              style={{ 
-                width: '100%', 
-                maxHeight: '450px', 
-                borderRadius: '12px', 
-                overflow: 'hidden', 
-                border: '1px solid var(--border-color)', 
-                background: '#000' 
+            <div
+              key={idx}
+              style={{
+                width: '100%',
+                maxHeight: '450px',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                border: '1px solid var(--border-color)',
+                background: '#000'
               }}
             >
               <video
@@ -599,7 +599,7 @@ export const PostAttachments: React.FC<PostAttachmentsProps> = ({ attachedMedia,
               return (
                 <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '420px', width: '100%', background: 'var(--bg-secondary)', padding: '2rem', textAlign: 'center', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
                   <div style={{ position: 'relative', width: '80%', height: '80%', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '6px', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '1.25rem' }}>
-                    
+
                     {/* Header */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', textAlign: 'left' }}>
                       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -688,6 +688,7 @@ export interface CommentItemProps {
   setReplyInputs: React.Dispatch<React.SetStateAction<{ [commentId: string]: string }>>;
   handleAddReply: (e: React.FormEvent, postId: string, parentCommentId: string) => void;
   formatTime: (isoString: string) => string;
+  onUserClick?: (email: string) => void;
 }
 
 export const CommentItem: React.FC<CommentItemProps> = ({
@@ -706,7 +707,8 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   replyInputs,
   setReplyInputs,
   handleAddReply,
-  formatTime
+  formatTime,
+  onUserClick
 }) => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showReplyEmojiPicker, setShowReplyEmojiPicker] = useState(false);
@@ -726,27 +728,35 @@ export const CommentItem: React.FC<CommentItemProps> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', marginTop: '0.25rem' }}>
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         {/* Mini initial avatar */}
-        <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 600, color: 'var(--accent-primary)', flexShrink: 0 }}>
+        <div
+          onClick={() => onUserClick?.(comment.userEmail || comment.userName)}
+          style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 600, color: 'var(--accent-primary)', flexShrink: 0, cursor: onUserClick ? 'pointer' : 'default' }}
+        >
           {comment.userName.charAt(0).toUpperCase()}
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-              <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-primary)' }}>{comment.userName}</span>
+              <span
+                onClick={() => onUserClick?.(comment.userEmail || comment.userName)}
+                style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-primary)', cursor: onUserClick ? 'pointer' : 'default' }}
+              >
+                {comment.userName}
+              </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatTime(comment.dateCreated)}</span>
             </div>
-            
+
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               {/* Like Comment button */}
-              <button 
+              <button
                 onClick={() => handleLikeComment(comment.id)}
                 style={{ background: 'none', border: 'none', color: comment.likedByCurrentUser ? 'var(--accent-primary)' : 'var(--text-secondary)', fontSize: '0.75rem', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: '0.15rem' }}
               >
                 {comment.likedByCurrentUser ? '❤️' : '🤍'} {comment.numLikes > 0 && comment.numLikes}
               </button>
-              
+
               {/* Reply trigger button */}
-              <button 
+              <button
                 onClick={() => {
                   setReplyingCommentId(replyingCommentId === comment.id ? null : comment.id);
                 }}
@@ -758,7 +768,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
               {/* Edit / Delete options only for owner */}
               {user && user.email === comment.userEmail && (
                 <>
-                  <button 
+                  <button
                     onClick={() => {
                       setEditingCommentId(comment.id);
                       setEditingComments(prev => ({ ...prev, [comment.id]: comment.commentText }));
@@ -767,7 +777,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
                   >
                     Edit
                   </button>
-                  <button 
+                  <button
                     onClick={() => handleDeleteComment(comment.id)}
                     style={{ background: 'none', border: 'none', color: 'var(--error)', fontSize: '0.75rem', cursor: 'pointer', padding: 0 }}
                   >
@@ -785,19 +795,19 @@ export const CommentItem: React.FC<CommentItemProps> = ({
                 {comment.commentText}
               </div>
               <form onSubmit={(e) => handleSaveEditComment(e, comment.id)} style={{ display: 'flex', gap: '0.5rem', width: '100%', alignItems: 'center' }}>
-                <input 
-                  type="text" 
-                  value={editingComments[comment.id] || ''} 
+                <input
+                  type="text"
+                  value={editingComments[comment.id] || ''}
                   onChange={(e) => {
                     const text = e.target.value;
                     setEditingComments(prev => ({ ...prev, [comment.id]: text }));
                   }}
                   className="form-input"
                   style={{ margin: 0, padding: '0.25rem 0.5rem', fontSize: '0.8rem', flex: 1, background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '6px' }}
-                  required 
+                  required
                   autoFocus
                 />
-                
+
                 {/* Emoji Trigger */}
                 <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{ background: 'none', border: 'none', fontSize: '1rem', cursor: 'pointer', padding: 0 }}>😀</button>
 
@@ -823,7 +833,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
       {replyingCommentId === comment.id && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginLeft: '2rem', paddingLeft: '0.5rem', borderLeft: '2px solid var(--border-color)' }}>
           <form onSubmit={(e) => handleAddReply(e, postId, comment.id)} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', width: '100%' }}>
-            <input 
+            <input
               type="text"
               placeholder={`Reply to ${comment.userName}...`}
               value={replyInputs[comment.id] || ''}
@@ -855,7 +865,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
       {comment.replies && comment.replies.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginLeft: '2rem', paddingLeft: '0.5rem', borderLeft: '2px solid var(--border-color)' }}>
           {comment.replies.map((reply) => (
-            <CommentItem 
+            <CommentItem
               key={reply.id}
               comment={reply}
               postId={postId}
@@ -873,6 +883,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
               setReplyInputs={setReplyInputs}
               handleAddReply={handleAddReply}
               formatTime={formatTime}
+              onUserClick={onUserClick}
             />
           ))}
         </div>
@@ -884,6 +895,15 @@ export const CommentItem: React.FC<CommentItemProps> = ({
 const SocialFeed: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  const handleUserClick = (email: string) => {
+    if (!email) return;
+    if (email === user?.email) {
+      navigate('/profile');
+    } else {
+      navigate(`/profile?email=${encodeURIComponent(email)}`);
+    }
+  };
 
   const getMediaUrl = (url: string) => {
     if (!url) return '';
@@ -1014,7 +1034,7 @@ const SocialFeed: React.FC = () => {
       const allowedImageExtensions = ['jpg', 'jpeg', 'png', 'webp'];
       const allowedVideoExtensions = ['mp4', 'mov', 'avi', 'webm'];
       const allowedDocExtensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
-      
+
       let validFiles: File[] = [];
       let sizeError = false;
       let formatError = false;
@@ -1123,7 +1143,7 @@ const SocialFeed: React.FC = () => {
           const uploadRes = await api.post('/api/upload', formData, {
             headers: { 'Content-Type': 'multipart/form-data' }
           });
-          
+
           attachedMedia.push(uploadRes.data.fileUrl);
           mediaThumbnails.push(thumbnailUrl);
         } else {
@@ -1176,7 +1196,7 @@ const SocialFeed: React.FC = () => {
       const allowedImageExtensions = ['jpg', 'jpeg', 'png', 'webp'];
       const allowedVideoExtensions = ['mp4', 'mov', 'avi', 'webm'];
       const allowedDocExtensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
-      
+
       let validFiles: File[] = [];
       let sizeError = false;
       let formatError = false;
@@ -1277,16 +1297,16 @@ const SocialFeed: React.FC = () => {
         if (isVideo) {
           let thumbnailUrl = '';
           try {
-             const thumbnailBlob = await generateVideoThumbnail(file);
-             if (thumbnailBlob) {
-               const thumbFile = new File([thumbnailBlob], `thumb-${file.name}.jpg`, { type: 'image/jpeg' });
-               const thumbFormData = new FormData();
-               thumbFormData.append('file', thumbFile);
-               const thumbUploadRes = await api.post('/api/upload', thumbFormData, {
-                 headers: { 'Content-Type': 'multipart/form-data' }
-               });
-               thumbnailUrl = thumbUploadRes.data.fileUrl;
-             }
+            const thumbnailBlob = await generateVideoThumbnail(file);
+            if (thumbnailBlob) {
+              const thumbFile = new File([thumbnailBlob], `thumb-${file.name}.jpg`, { type: 'image/jpeg' });
+              const thumbFormData = new FormData();
+              thumbFormData.append('file', thumbFile);
+              const thumbUploadRes = await api.post('/api/upload', thumbFormData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+              });
+              thumbnailUrl = thumbUploadRes.data.fileUrl;
+            }
           } catch (err) {
             console.error('Failed to generate thumbnail', err);
           }
@@ -1296,7 +1316,7 @@ const SocialFeed: React.FC = () => {
           const uploadRes = await api.post('/api/upload', formData, {
             headers: { 'Content-Type': 'multipart/form-data' }
           });
-          
+
           attachedMedia.push(uploadRes.data.fileUrl);
           mediaThumbnails.push(thumbnailUrl);
         } else {
@@ -1358,7 +1378,7 @@ const SocialFeed: React.FC = () => {
       await api.post(`/api/posts/${postId}/share`);
       const shareUrl = `${window.location.origin}/feed#post-${postId}`;
       navigator.clipboard.writeText(shareUrl);
-      
+
       setShareNotification('Share link copied to clipboard!');
       setTimeout(() => setShareNotification(null), 3000);
 
@@ -1593,10 +1613,10 @@ const SocialFeed: React.FC = () => {
         <div className="glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <a href="/feed" className="sidebar-link active" onClick={(e) => { e.preventDefault(); }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-              <line x1="4" y1="22" x2="4" y2="15"></line>
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
-            Social Feed
+            Home
           </a>
           <a href="/profile" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1604,6 +1624,15 @@ const SocialFeed: React.FC = () => {
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
             My Profile
+          </a>
+          <a href="/profile?tab=partners" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile', { state: { activeTab: 'partners' } }); }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Business Partners
           </a>
           {user?.role === 'ROLE_ADMIN' && (
             <a href="/admin" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/admin'); }}>
@@ -1709,7 +1738,7 @@ const SocialFeed: React.FC = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             {posts.map((post) => (
               <div key={post.id} id={`post-${post.id}`} className="glass-card" style={{ padding: '1.5rem' }}>
-                
+
                 {/* Post Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
@@ -1717,11 +1746,17 @@ const SocialFeed: React.FC = () => {
                     <img
                       src={post.profilePicture}
                       alt="avatar"
-                      style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', background: 'var(--bg-tertiary)', border: '2px solid var(--border-color)' }}
+                      onClick={() => handleUserClick(post.userEmail || post.userName)}
+                      style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', background: 'var(--bg-tertiary)', border: '2px solid var(--border-color)', cursor: 'pointer' }}
                     />
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)' }}>{post.userName}</span>
+                        <span
+                          onClick={() => handleUserClick(post.userEmail || post.userName)}
+                          style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)', cursor: 'pointer' }}
+                        >
+                          {post.userName}
+                        </span>
                         <span className="badge" style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '4px', background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', color: 'var(--accent-primary)', fontWeight: 600 }}>
                           {post.accountType}
                         </span>
@@ -1787,8 +1822,8 @@ const SocialFeed: React.FC = () => {
                 {/* Feed Metrics / Engagement Summary */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '0.5rem' }}>
                   <div style={{ display: 'flex', gap: '0.75rem' }}>
-                    <span 
-                      style={{ cursor: 'pointer' }} 
+                    <span
+                      style={{ cursor: 'pointer' }}
                       title={post.likedByUserNames && post.likedByUserNames.length > 0 ? `Liked by: ${post.likedByUserNames.join(', ')}` : 'No likes yet'}
                     >
                       👍 {post.numLikes} {post.numLikes === 1 ? 'like' : 'likes'}
@@ -1872,12 +1907,12 @@ const SocialFeed: React.FC = () => {
                 {/* Expanded Comments Drawer */}
                 {expandedComments[post.id] && (
                   <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)' }}>
-                    
+
                     {/* Comments List */}
                     {post.comments && post.comments.length > 0 ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
                         {post.comments.map((comment) => (
-                          <CommentItem 
+                          <CommentItem
                             key={comment.id}
                             comment={comment}
                             postId={post.id}
@@ -1895,6 +1930,7 @@ const SocialFeed: React.FC = () => {
                             setReplyInputs={setReplyInputs}
                             handleAddReply={handleAddReply}
                             formatTime={formatTime}
+                            onUserClick={handleUserClick}
                           />
                         ))}
                       </div>
@@ -1912,11 +1948,11 @@ const SocialFeed: React.FC = () => {
                         value={commentInputs[post.id] || ''}
                         onChange={(e) => handleCommentTextChange(post.id, e.target.value)}
                       />
-                      
+
                       {/* Emoji Trigger */}
-                      <button 
-                        type="button" 
-                        onClick={() => setActiveEmojiPostId(activeEmojiPostId === post.id ? null : post.id)} 
+                      <button
+                        type="button"
+                        onClick={() => setActiveEmojiPostId(activeEmojiPostId === post.id ? null : post.id)}
                         style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', padding: 0 }}
                       >
                         😀
@@ -1934,13 +1970,13 @@ const SocialFeed: React.FC = () => {
                     {activeEmojiPostId === post.id && (
                       <div style={{ display: 'flex', gap: '0.35rem', background: 'var(--bg-secondary)', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap', marginTop: '0.5rem' }}>
                         {['😀', '😂', '❤️', '👍', '🎉', '🔥', '👏', '😮', '😢'].map(emoji => (
-                          <button 
-                            key={emoji} 
-                            type="button" 
+                          <button
+                            key={emoji}
+                            type="button"
                             onClick={() => {
                               const currentText = commentInputs[post.id] || '';
                               setCommentInputs(prev => ({ ...prev, [post.id]: currentText + emoji }));
-                            }} 
+                            }}
                             style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', padding: '0.25rem' }}
                           >
                             {emoji}
@@ -2072,7 +2108,7 @@ const SocialFeed: React.FC = () => {
             <button className="close-btn" onClick={() => setEditingPost(null)} style={{ top: '1.25rem', right: '1.25rem' }}>&times;</button>
             <h3 className="card-title" style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Edit Post</h3>
             <p className="card-subtitle" style={{ marginBottom: '1.5rem' }}>Update your post content and attachments.</p>
-            
+
             <form onSubmit={handleSavePostEdit}>
               {/* Textarea Description */}
               <div className="form-group" style={{ marginBottom: '1.25rem' }}>
@@ -2107,7 +2143,7 @@ const SocialFeed: React.FC = () => {
               {/* Current Attachments List */}
               <div style={{ marginBottom: '1.25rem' }}>
                 <label className="form-label">Current Media & Documents</label>
-                
+
                 {editingPost.attachedMedia.length === 0 && editingPost.newFiles.length === 0 ? (
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0.5rem 0' }}>No attachments yet.</p>
                 ) : (

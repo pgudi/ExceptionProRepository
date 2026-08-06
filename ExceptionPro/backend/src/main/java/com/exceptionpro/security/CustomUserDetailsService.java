@@ -26,7 +26,6 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword() != null ? user.getPassword() : "", // handle social users with null password
-                Collections.singletonList(new SimpleGrantedAuthority(user.getRole()))
-        );
+                Collections.singletonList(new SimpleGrantedAuthority(user.getRole())));
     }
 }

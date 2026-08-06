@@ -199,7 +199,7 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
-    private UserProfileResponse mapToProfileResponse(User user) {
+    public UserProfileResponse mapToProfileResponse(User user) {
         UserProfileResponse res = new UserProfileResponse();
         res.setId(user.getId());
         res.setEmail(user.getEmail());

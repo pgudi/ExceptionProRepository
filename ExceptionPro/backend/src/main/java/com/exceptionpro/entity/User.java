@@ -33,27 +33,67 @@ public class User {
     private CorporateProfile corporateProfile;
 
     // Getters and Setters
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
+    public UUID getId() {
+        return id;
+    }
 
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public String getEmail() {
+        return email;
+    }
 
-    public String getAccountType() { return accountType; }
-    public void setAccountType(String accountType) { this.accountType = accountType; }
+    public void setEmail(String email) {
+        this.email = email;
+    }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public String getPassword() {
+        return password;
+    }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public void setPassword(String password) {
+        this.password = password;
+    }
 
-    public IndividualProfile getIndividualProfile() { return individualProfile; }
-    public void setIndividualProfile(IndividualProfile individualProfile) { this.individualProfile = individualProfile; }
+    public String getAccountType() {
+        return accountType;
+    }
 
-    public CorporateProfile getCorporateProfile() { return corporateProfile; }
-    public void setCorporateProfile(CorporateProfile corporateProfile) { this.corporateProfile = corporateProfile; }
+    public void setAccountType(String accountType) {
+        this.accountType = accountType;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public IndividualProfile getIndividualProfile() {
+        return individualProfile;
+    }
+
+    public void setIndividualProfile(IndividualProfile individualProfile) {
+        this.individualProfile = individualProfile;
+    }
+
+    public CorporateProfile getCorporateProfile() {
+        return corporateProfile;
+    }
+
+    public void setCorporateProfile(CorporateProfile corporateProfile) {
+        this.corporateProfile = corporateProfile;
+    }
 }

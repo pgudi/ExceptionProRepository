@@ -19,7 +19,7 @@ const AppContent: React.FC = () => {
         <div className="navbar-menu">
           {user ? (
             <>
-              <Link to="/feed" className="nav-link">Social Feed</Link>
+              <Link to="/" className="nav-link">Home</Link>
               {user.role === 'ROLE_ADMIN' ? (
                 <Link to="/admin" className="nav-link">Admin Dashboard</Link>
               ) : (
@@ -38,10 +38,10 @@ const AppContent: React.FC = () => {
       </nav>
 
       <Routes>
-        <Route path="/" element={<Navigate to={user ? "/feed" : "/login"} replace />} />
-        <Route path="/login" element={user ? <Navigate to="/feed" replace /> : <Login />} />
+        <Route path="/" element={<Navigate to={user ? (user.role === 'ROLE_ADMIN' ? "/admin" : "/feed") : "/login"} replace />} />
+        <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
         <Route path="/register" element={user ? <Navigate to="/feed" replace /> : <Register />} />
-        
+
         <Route path="/feed" element={
           <PrivateRoute>
             <SocialFeed />
@@ -53,19 +53,19 @@ const AppContent: React.FC = () => {
             <Profile />
           </PrivateRoute>
         } />
-        
+
         <Route path="/profile-completion" element={
           <PrivateRoute>
             <ProfileCompletion />
           </PrivateRoute>
         } />
-        
+
         <Route path="/admin" element={
           <PrivateRoute requireAdmin={true}>
             <AdminDashboard />
           </PrivateRoute>
         } />
-        
+
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </div>

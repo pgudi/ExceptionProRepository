@@ -78,10 +78,10 @@ const AdminDashboard: React.FC = () => {
         <div className="glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <a href="/feed" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/feed'); }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-              <line x1="4" y1="22" x2="4" y2="15"></line>
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
-            Social Feed
+            Home
           </a>
           <a href="/profile" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -89,6 +89,15 @@ const AdminDashboard: React.FC = () => {
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
             My Profile
+          </a>
+          <a href="/profile?tab=partners" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile', { state: { activeTab: 'partners' } }); }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            Business Partners
           </a>
           {user?.role === 'ROLE_ADMIN' && (
             <a href="/admin" className="sidebar-link active" onClick={(e) => { e.preventDefault(); }}>
@@ -127,8 +136,8 @@ const AdminDashboard: React.FC = () => {
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td>
-                      {u.accountType === 'Individual' 
-                        ? `${u.firstName} ${u.lastName}` 
+                      {u.accountType === 'Individual'
+                        ? `${u.firstName} ${u.lastName}`
                         : u.organizationName || 'N/A'}
                     </td>
                     <td>{u.email}</td>
@@ -139,9 +148,9 @@ const AdminDashboard: React.FC = () => {
                     </td>
                     <td>{u.role}</td>
                     <td>
-                      <button 
-                        type="button" 
-                        className="nav-btn" 
+                      <button
+                        type="button"
+                        className="nav-btn"
                         style={{ padding: '0.25rem 0.75rem', fontSize: '0.85rem' }}
                         onClick={() => setSelectedUser(u)}
                       >
@@ -169,7 +178,7 @@ const AdminDashboard: React.FC = () => {
             <h3 className="card-title" style={{ fontSize: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
               User Profile Profile
             </h3>
-            
+
             <div style={{ marginTop: '1.5rem', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
                 <strong style={{ color: 'var(--text-secondary)' }}>User ID:</strong>

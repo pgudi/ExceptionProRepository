@@ -79,7 +79,8 @@ public class PostController {
     }
 
     @PostMapping("/{id}/comment")
-    public ResponseEntity<?> addComment(Principal principal, @PathVariable UUID id, @RequestBody Map<String, String> request) {
+    public ResponseEntity<?> addComment(Principal principal, @PathVariable UUID id,
+            @RequestBody Map<String, String> request) {
         if (principal == null) {
             return ResponseEntity.status(401).build();
         }
@@ -129,7 +130,8 @@ public class PostController {
     }
 
     @PostMapping("/{id}/report")
-    public ResponseEntity<?> reportPost(Principal principal, @PathVariable UUID id, @RequestBody Map<String, String> request) {
+    public ResponseEntity<?> reportPost(Principal principal, @PathVariable UUID id,
+            @RequestBody Map<String, String> request) {
         if (principal == null) {
             return ResponseEntity.status(401).build();
         }
@@ -147,7 +149,8 @@ public class PostController {
     }
 
     @PutMapping("/comments/{commentId}")
-    public ResponseEntity<?> editComment(Principal principal, @PathVariable UUID commentId, @RequestBody Map<String, String> request) {
+    public ResponseEntity<?> editComment(Principal principal, @PathVariable UUID commentId,
+            @RequestBody Map<String, String> request) {
         if (principal == null) {
             return ResponseEntity.status(401).build();
         }
@@ -189,4 +192,3 @@ public class PostController {
         }
     }
 }
-

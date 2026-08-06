@@ -40,44 +40,90 @@ public class Comment {
     private List<Comment> replies = new ArrayList<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "comment_likes",
-        joinColumns = @JoinColumn(name = "comment_id"),
-        inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
+    @JoinTable(name = "comment_likes", joinColumns = @JoinColumn(name = "comment_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> likedByUsers = new HashSet<>();
 
     @Column(name = "num_likes", nullable = false)
     private int numLikes = 0;
 
     // Getters and Setters
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
+    public UUID getId() {
+        return id;
+    }
 
-    public Post getPost() { return post; }
-    public void setPost(Post post) { this.post = post; }
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
+    public Post getPost() {
+        return post;
+    }
 
-    public String getUserName() { return userName; }
-    public void setUserName(String userName) { this.userName = userName; }
+    public void setPost(Post post) {
+        this.post = post;
+    }
 
-    public String getCommentText() { return commentText; }
-    public void setCommentText(String commentText) { this.commentText = commentText; }
+    public User getUser() {
+        return user;
+    }
 
-    public LocalDateTime getDateCreated() { return dateCreated; }
-    public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
+    public void setUser(User user) {
+        this.user = user;
+    }
 
-    public Comment getParent() { return parent; }
-    public void setParent(Comment parent) { this.parent = parent; }
+    public String getUserName() {
+        return userName;
+    }
 
-    public List<Comment> getReplies() { return replies; }
-    public void setReplies(List<Comment> replies) { this.replies = replies; }
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
 
-    public Set<User> getLikedByUsers() { return likedByUsers; }
-    public void setLikedByUsers(Set<User> likedByUsers) { this.likedByUsers = likedByUsers; }
+    public String getCommentText() {
+        return commentText;
+    }
 
-    public int getNumLikes() { return numLikes; }
-    public void setNumLikes(int numLikes) { this.numLikes = numLikes; }
+    public void setCommentText(String commentText) {
+        this.commentText = commentText;
+    }
+
+    public LocalDateTime getDateCreated() {
+        return dateCreated;
+    }
+
+    public void setDateCreated(LocalDateTime dateCreated) {
+        this.dateCreated = dateCreated;
+    }
+
+    public Comment getParent() {
+        return parent;
+    }
+
+    public void setParent(Comment parent) {
+        this.parent = parent;
+    }
+
+    public List<Comment> getReplies() {
+        return replies;
+    }
+
+    public void setReplies(List<Comment> replies) {
+        this.replies = replies;
+    }
+
+    public Set<User> getLikedByUsers() {
+        return likedByUsers;
+    }
+
+    public void setLikedByUsers(Set<User> likedByUsers) {
+        this.likedByUsers = likedByUsers;
+    }
+
+    public int getNumLikes() {
+        return numLikes;
+    }
+
+    public void setNumLikes(int numLikes) {
+        this.numLikes = numLikes;
+    }
 }

@@ -30,7 +30,8 @@ public class EmailService {
     public void sendWelcomeEmail(String to) {
         String subject = "Welcome to ExceptionPro!";
         String body = "Hello,\n\n" +
-                "Thank you for registering an account on ExceptionPro. Your account has been successfully created.\n\n" +
+                "Thank you for registering an account on ExceptionPro. Your account has been successfully created.\n\n"
+                +
                 "Best regards,\n" +
                 "The ExceptionPro Team";
         sendEmail(to, subject, body);
