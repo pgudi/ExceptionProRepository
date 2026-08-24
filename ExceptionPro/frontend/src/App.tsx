@@ -8,6 +8,14 @@ import Profile from './pages/Profile';
 import ProfileCompletion from './pages/ProfileCompletion';
 import AdminDashboard from './pages/AdminDashboard';
 import SocialFeed from './pages/SocialFeed';
+import Catalogue from './pages/Catalogue';
+import Requisition from './pages/Requisition';
+import RequestNotification from './pages/RequestNotification';
+import CollaborationRequisition from './pages/CollaborationRequisition';
+import CollaborationRequestNotification from './pages/CollaborationRequestNotification';
+import Notifications from './pages/Notifications';
+import UserSearch from './components/UserSearch';
+import MessagingWidget from './components/MessagingWidget';
 
 const AppContent: React.FC = () => {
   const { user, logout } = useAuth();
@@ -15,7 +23,10 @@ const AppContent: React.FC = () => {
   return (
     <div className="app-container">
       <nav className="navbar">
-        <Link to="/" className="navbar-brand">ExceptionPro</Link>
+        <div className="navbar-left">
+          <Link to="/" className="navbar-brand">ExceptionPro</Link>
+          {user && <UserSearch />}
+        </div>
         <div className="navbar-menu">
           {user ? (
             <>
@@ -48,9 +59,45 @@ const AppContent: React.FC = () => {
           </PrivateRoute>
         } />
 
+        <Route path="/notifications" element={
+          <PrivateRoute>
+            <Notifications />
+          </PrivateRoute>
+        } />
+
         <Route path="/profile" element={
           <PrivateRoute>
             <Profile />
+          </PrivateRoute>
+        } />
+
+        <Route path="/catalogue" element={
+          <PrivateRoute>
+            <Catalogue />
+          </PrivateRoute>
+        } />
+
+        <Route path="/requisition" element={
+          <PrivateRoute>
+            <Requisition />
+          </PrivateRoute>
+        } />
+
+        <Route path="/request-notification" element={
+          <PrivateRoute>
+            <RequestNotification />
+          </PrivateRoute>
+        } />
+
+        <Route path="/collaboration-requisition" element={
+          <PrivateRoute>
+            <CollaborationRequisition />
+          </PrivateRoute>
+        } />
+
+        <Route path="/collaboration-request-notification" element={
+          <PrivateRoute>
+            <CollaborationRequestNotification />
           </PrivateRoute>
         } />
 
@@ -68,6 +115,9 @@ const AppContent: React.FC = () => {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+
+      {/* Global Collapsible Bottom-Right Messaging Chat Window */}
+      {user && <MessagingWidget />}
     </div>
   );
 };

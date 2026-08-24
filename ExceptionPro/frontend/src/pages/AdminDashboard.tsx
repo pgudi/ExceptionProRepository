@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import LeftNavigation from '../components/LeftNavigation';
 
 interface UserRecord {
   id: string;
@@ -22,8 +21,6 @@ interface UserRecord {
 }
 
 const AdminDashboard: React.FC = () => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,56 +59,7 @@ const AdminDashboard: React.FC = () => {
   return (
     <div className="feed-layout-container">
       {/* Left Sidebar */}
-      <aside className="feed-sidebar-left">
-        {/* User Card */}
-        <div className="glass-card" style={{ padding: '1.5rem', textAlign: 'center' }}>
-          <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'var(--accent-gradient)', margin: '0 auto 1rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.75rem', fontWeight: 'bold' }}>
-            {user?.email?.charAt(0).toUpperCase()}
-          </div>
-          <h4 style={{ margin: '0 0 0.25rem 0', color: 'var(--text-primary)', fontSize: '1rem', wordBreak: 'break-all' }}>{user?.email}</h4>
-          <span className="badge badge-individual" style={{ textTransform: 'capitalize', fontSize: '0.75rem', padding: '0.15rem 0.5rem' }}>
-            {user?.role === 'ROLE_ADMIN' ? 'Admin' : user?.accountType || 'Member'}
-          </span>
-        </div>
-
-        {/* Sidebar Navigation */}
-        <div className="glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <a href="/feed" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/feed'); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-            Home
-          </a>
-          <a href="/profile" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            My Profile
-          </a>
-          <a href="/profile?tab=partners" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile', { state: { activeTab: 'partners' } }); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            Business Partners
-          </a>
-          {user?.role === 'ROLE_ADMIN' && (
-            <a href="/admin" className="sidebar-link active" onClick={(e) => { e.preventDefault(); }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
-              Admin Dashboard
-            </a>
-          )}
-        </div>
-      </aside>
+      <LeftNavigation activePage="admin" />
 
       {/* Directory Table Column */}
       <div className="feed-center-column" style={{ maxWidth: '1000px' }}>

@@ -177,6 +177,9 @@ public class UserService {
                 ip.setLastName(request.getLastName());
                 ip.setDob(request.getDob());
                 ip.setGender(request.getGender());
+                ip.setCoverPhoto(request.getCoverPhoto());
+                ip.setProfilePicture(request.getProfilePicture());
+                ip.setAbout(request.getAbout());
             }
         } else if (user.getCorporateProfile() != null) {
             CorporateProfile cp = user.getCorporateProfile();
@@ -188,6 +191,9 @@ public class UserService {
                 cp.setPincode(request.getPincode());
                 cp.setState(request.getState());
                 cp.setCountry(request.getCountry());
+                cp.setCoverPhoto(request.getCoverPhoto());
+                cp.setProfilePicture(request.getProfilePicture());
+                cp.setAbout(request.getAbout());
             }
         }
         userRepository.save(user);
@@ -212,6 +218,9 @@ public class UserService {
             res.setLastName(ip.getLastName());
             res.setDob(ip.getDob());
             res.setGender(ip.getGender());
+            res.setCoverPhoto(ip.getCoverPhoto());
+            res.setProfilePicture(ip.getProfilePicture());
+            res.setAbout(ip.getAbout());
         }
 
         if (user.getCorporateProfile() != null) {
@@ -223,6 +232,9 @@ public class UserService {
             res.setPincode(cp.getPincode());
             res.setState(cp.getState());
             res.setCountry(cp.getCountry());
+            res.setCoverPhoto(cp.getCoverPhoto());
+            res.setProfilePicture(cp.getProfilePicture());
+            res.setAbout(cp.getAbout());
         }
 
         return res;

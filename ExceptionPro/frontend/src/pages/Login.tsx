@@ -47,10 +47,10 @@ const Login: React.FC = () => {
     }
   };
 
-  const handleSocialSignIn = async (provider: 'Google' | 'Facebook') => {
+  const handleSocialSignIn = async (provider: 'Google') => {
     setError(null);
     // Mocking standard social emails for testing purposes
-    const mockEmail = provider === 'Google' ? 'googleuser@gmail.com' : 'facebookuser@gmail.com';
+    const mockEmail = 'googleuser@gmail.com';
     try {
       const isComplete = await socialLogin(mockEmail);
       if (isComplete) {
@@ -101,7 +101,7 @@ const Login: React.FC = () => {
       </div>
 
       <div className="login-right-section">
-        <div className="glass-card">
+        <div className="glass-card glass-card-sm">
           <h2 className="card-title">Sign In</h2>
           <p className="card-subtitle">Enter your credentials to access ExceptionPro</p>
 
@@ -152,13 +152,6 @@ const Login: React.FC = () => {
                 <path d="M9 3.58c1.32 0 2.5.45 3.44 1.35L15 2.4A9 9 0 0 0 .95 4.91l3.02 2.33C4.68 5.16 6.66 3.58 9 3.58z" fill="#EA4335"/>
               </svg>
               Sign In With Google
-            </button>
-            
-            <button className="btn-social btn-facebook" onClick={() => handleSocialSignIn('Facebook')}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/>
-              </svg>
-              Sign In with Facebook
             </button>
           </div>
 

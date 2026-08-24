@@ -25,7 +25,18 @@ public class UserProfileResponse {
     private String state;
     private String country;
 
+    private String coverPhoto;
+    private String profilePicture;
+    private String about;
+
     // Getters and Setters
+    public String getAbout() { return about; }
+    public void setAbout(String about) { this.about = about; }
+    public String getCoverPhoto() { return coverPhoto; }
+    public void setCoverPhoto(String coverPhoto) { this.coverPhoto = coverPhoto; }
+
+    public String getProfilePicture() { return profilePicture; }
+    public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 

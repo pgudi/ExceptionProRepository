@@ -26,4 +26,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             "OR LOWER(ip.lastName) LIKE LOWER(CONCAT('%', :search, '%')) " +
             "OR LOWER(cp.organizationName) LIKE LOWER(CONCAT('%', :search, '%')))")
     List<User> searchUsers(@Param("currentEmail") String currentEmail, @Param("search") String search);
+
+    @Query("SELECT u FROM User u LEFT JOIN FETCH u.individualProfile LEFT JOIN FETCH u.corporateProfile WHERE u.accountType = 'Supplier' OR u.accountType = 'Buyer and Supplier'")
+    List<User> findSuppliers();
 }

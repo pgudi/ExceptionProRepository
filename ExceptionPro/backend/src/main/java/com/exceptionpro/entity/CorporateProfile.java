@@ -35,7 +35,38 @@ public class CorporateProfile {
     @Column(nullable = false)
     private String country;
 
+    @Column(name = "cover_photo")
+    private String coverPhoto;
+
+    @Column(name = "profile_picture")
+    private String profilePicture;
+
+    @Column(length = 2600)
+    private String about;
+
     // Getters and Setters
+    public String getAbout() {
+        return about;
+    }
+
+    public void setAbout(String about) {
+        this.about = about;
+    }
+    public String getCoverPhoto() {
+        return coverPhoto;
+    }
+
+    public void setCoverPhoto(String coverPhoto) {
+        this.coverPhoto = coverPhoto;
+    }
+
+    public String getProfilePicture() {
+        return profilePicture;
+    }
+
+    public void setProfilePicture(String profilePicture) {
+        this.profilePicture = profilePicture;
+    }
     public UUID getId() {
         return id;
     }

@@ -1,6 +1,7 @@
 package com.exceptionpro.service;
 
 import com.exceptionpro.dto.PartnerSearchResponse;
+import com.exceptionpro.dto.PartnerRecommendationsResponse;
 import com.exceptionpro.dto.UserProfileResponse;
 import com.exceptionpro.entity.BusinessPartnerRequest;
 import com.exceptionpro.entity.User;
@@ -240,5 +241,108 @@ public class PartnerService {
 
         UserProfileResponse profileDto = userService.mapToProfileResponse(targetUser);
         return new PartnerSearchResponse(profileDto, status, requestId);
+    }
+
+    public PartnerRecommendationsResponse getRecommendations(String currentUserEmail) {
+        User currentUser = userRepository.findByEmail(currentUserEmail)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        com.exceptionpro.entity.CorporateProfile currentCp = currentUser.getCorporateProfile();
+        String currentCity = (currentCp != null && currentCp.getCity() != null) ? currentCp.getCity().trim() : "";
+        String currentState = (currentCp != null && currentCp.getState() != null) ? currentCp.getState().trim() : "";
+        String currentCountry = (currentCp != null && currentCp.getCountry() != null) ? currentCp.getCountry().trim() : "";
+
+        List<User> candidates = userRepository.searchUsers(currentUserEmail, "");
+
+        List<User> matches = new ArrayList<>();
+        String title = "Suggested Connections";
+
+        if (!currentCity.isEmpty()) {
+            for (User c : candidates) {
+                com.exceptionpro.entity.CorporateProfile cp = c.getCorporateProfile();
+                if (cp != null && cp.getCity() != null && cp.getCity().trim().equalsIgnoreCase(currentCity)) {
+                    if (!matches.contains(c)) {
+                        matches.add(c);
+                    }
+                }
+            }
+            if (!matches.isEmpty()) {
+                title = "Suggested Connections in " + currentCity;
+            }
+        }
+
+        if (!currentState.isEmpty()) {
+            boolean addedStateMatches = false;
+            for (User c : candidates) {
+                com.exceptionpro.entity.CorporateProfile cp = c.getCorporateProfile();
+                if (cp != null && cp.getState() != null && cp.getState().trim().equalsIgnoreCase(currentState)) {
+                    if (!matches.contains(c)) {
+                        matches.add(c);
+                        addedStateMatches = true;
+                    }
+                }
+            }
+            if (matches.isEmpty() && addedStateMatches) {
+                title = "Suggested Connections in " + currentState;
+            }
+        }
+
+        if (!currentCountry.isEmpty()) {
+            boolean addedCountryMatches = false;
+            for (User c : candidates) {
+                com.exceptionpro.entity.CorporateProfile cp = c.getCorporateProfile();
+                if (cp != null && cp.getCountry() != null && cp.getCountry().trim().equalsIgnoreCase(currentCountry)) {
+                    if (!matches.contains(c)) {
+                        matches.add(c);
+                        addedCountryMatches = true;
+                    }
+                }
+            }
+            if (matches.isEmpty() && addedCountryMatches) {
+                title = "Suggested Connections in " + currentCountry;
+            }
+        }
+
+        // Fallback: Add remaining candidates if matches is empty or low
+        for (User c : candidates) {
+            if (!matches.contains(c)) {
+                matches.add(c);
+            }
+        }
+
+        List<PartnerSearchResponse> results = new ArrayList<>();
+        for (User targetUser : matches) {
+            Optional<BusinessPartnerRequest> requestOpt = requestRepository.findBetweenUsers(currentUser.getId(),
+                    targetUser.getId());
+            String status = "NONE";
+            UUID requestId = null;
+
+            if (requestOpt.isPresent()) {
+                BusinessPartnerRequest request = requestOpt.get();
+                requestId = request.getId();
+                String reqStatus = request.getStatus();
+
+                if ("PENDING".equals(reqStatus)) {
+                    if (request.getSender().getId().equals(currentUser.getId())) {
+                        status = "PENDING_SENT";
+                    } else {
+                        status = "PENDING_RECEIVED";
+                    }
+                } else if ("ACCEPTED".equals(reqStatus)) {
+                    status = "ACCEPTED";
+                } else if ("DECLINED".equals(reqStatus)) {
+                    if (request.getSender().getId().equals(currentUser.getId())) {
+                        status = "DECLINED_SENT";
+                    } else {
+                        status = "DECLINED_RECEIVED";
+                    }
+                }
+            }
+
+            UserProfileResponse profileDto = userService.mapToProfileResponse(targetUser);
+            results.add(new PartnerSearchResponse(profileDto, status, requestId));
+        }
+
+        return new PartnerRecommendationsResponse(title, results);
     }
 }

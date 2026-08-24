@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import LeftNavigation from '../components/LeftNavigation';
 
 export interface CommentData {
   id: string;
@@ -38,6 +39,25 @@ export interface PostData {
   savedByCurrentUser: boolean;
   reportedByCurrentUser: boolean;
   likedByUserNames?: string[];
+}
+
+export interface SuggestedUserItem {
+  profile: {
+    id: string;
+    email: string;
+    accountType: string;
+    role?: string;
+    firstName?: string;
+    lastName?: string;
+    organizationName?: string;
+    legalName?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    profilePicture?: string;
+  };
+  relationshipStatus: string;
+  requestId?: string | null;
 }
 
 interface ImagePreviewItemProps {
@@ -966,6 +986,45 @@ const SocialFeed: React.FC = () => {
   const [reportComments, setReportComments] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
 
+  // Suggested Connections states
+  const [suggestedConnections, setSuggestedConnections] = useState<SuggestedUserItem[]>([]);
+  const [suggestedTitle, setSuggestedTitle] = useState('Suggested Connections');
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [connectingUserId, setConnectingUserId] = useState<string | null>(null);
+
+  const fetchSuggestions = async () => {
+    try {
+      setLoadingSuggestions(true);
+      const res = await api.get('/api/users/recommendations');
+      if (res.data) {
+        setSuggestedTitle(res.data.title || 'Suggested Connections');
+        setSuggestedConnections(res.data.users || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch recommendations', err);
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
+
+  const handleConnect = async (targetUserId: string) => {
+    try {
+      setConnectingUserId(targetUserId);
+      await api.post('/api/partners/request', { receiverId: targetUserId });
+      setSuggestedConnections((prev) =>
+        prev.map((item) =>
+          item.profile.id === targetUserId
+            ? { ...item, relationshipStatus: 'PENDING_SENT' }
+            : item
+        )
+      );
+    } catch (err: any) {
+      console.error('Failed to send partner request', err);
+    } finally {
+      setConnectingUserId(null);
+    }
+  };
+
   const fetchFeed = async () => {
     try {
       const response = await api.get('/api/posts');
@@ -979,6 +1038,7 @@ const SocialFeed: React.FC = () => {
 
   useEffect(() => {
     fetchFeed();
+    fetchSuggestions();
   }, []);
 
   const generateVideoThumbnail = (file: File): Promise<Blob | null> => {
@@ -1597,56 +1657,7 @@ const SocialFeed: React.FC = () => {
       )}
 
       {/* Left Sidebar */}
-      <aside className="feed-sidebar-left">
-        {/* User Card */}
-        <div className="glass-card" style={{ padding: '1.5rem', textAlign: 'center' }}>
-          <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'var(--accent-gradient)', margin: '0 auto 1rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.75rem', fontWeight: 'bold' }}>
-            {user?.email?.charAt(0).toUpperCase()}
-          </div>
-          <h4 style={{ margin: '0 0 0.25rem 0', color: 'var(--text-primary)', fontSize: '1rem', wordBreak: 'break-all' }}>{user?.email}</h4>
-          <span className="badge badge-individual" style={{ textTransform: 'capitalize', fontSize: '0.75rem', padding: '0.15rem 0.5rem' }}>
-            {user?.role === 'ROLE_ADMIN' ? 'Admin' : user?.accountType || 'Member'}
-          </span>
-        </div>
-
-        {/* Sidebar Navigation */}
-        <div className="glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <a href="/feed" className="sidebar-link active" onClick={(e) => { e.preventDefault(); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-            Home
-          </a>
-          <a href="/profile" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            My Profile
-          </a>
-          <a href="/profile?tab=partners" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/profile', { state: { activeTab: 'partners' } }); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            Business Partners
-          </a>
-          {user?.role === 'ROLE_ADMIN' && (
-            <a href="/admin" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/admin'); }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
-              Admin Dashboard
-            </a>
-          )}
-        </div>
-      </aside>
+      <LeftNavigation activePage="home" />
 
       {/* Center Feed Column */}
       <main className="feed-center-column">
@@ -1998,30 +2009,85 @@ const SocialFeed: React.FC = () => {
       <aside className="feed-sidebar-right">
         {/* Suggested Connections */}
         <div className="glass-card" style={{ padding: '1.5rem' }}>
-          <h3 className="card-title" style={{ fontSize: '1.1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>Suggested Connections</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div className="widget-item">
-              <div className="widget-info">
-                <span className="widget-title">Apex Logistics Services</span>
-                <span className="widget-subtitle">Active Supplier • India</span>
-              </div>
-              <button className="nav-btn" style={{ fontSize: '0.75rem', padding: '0.25rem 0.75rem', margin: 0 }}>Connect</button>
+          <h3 className="card-title" style={{ fontSize: '1.1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>{suggestedTitle}</h3>
+          {loadingSuggestions ? (
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Loading suggestions...</p>
+          ) : suggestedConnections.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {suggestedConnections.map((item) => {
+                const prof = item.profile;
+                const displayName = prof.accountType === 'Individual'
+                  ? `${prof.firstName || ''} ${prof.lastName || ''}`.trim() || prof.email
+                  : prof.organizationName || prof.email;
+                const locationParts = [prof.city, prof.state, prof.country].filter(Boolean);
+                const locationStr = locationParts.length > 0 ? locationParts.join(', ') : 'Registered Member';
+                const avatarUrl = prof.profilePicture ? getMediaUrl(prof.profilePicture) : '';
+                const isConnecting = connectingUserId === prof.id;
+
+                return (
+                  <div key={prof.id} className="widget-item" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden', flex: 1 }}>
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt={displayName}
+                          onClick={() => handleUserClick(prof.email)}
+                          style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', cursor: 'pointer', flexShrink: 0 }}
+                        />
+                      ) : (
+                        <div
+                          onClick={() => handleUserClick(prof.email)}
+                          style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', flexShrink: 0 }}
+                        >
+                          {displayName.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="widget-info" style={{ overflow: 'hidden' }}>
+                        <span
+                          className="widget-title"
+                          onClick={() => handleUserClick(prof.email)}
+                          style={{ cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', fontWeight: 600, fontSize: '0.85rem' }}
+                        >
+                          {displayName}
+                        </span>
+                        <span className="widget-subtitle" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                          {prof.accountType} • {locationStr}
+                        </span>
+                      </div>
+                    </div>
+
+                    {item.relationshipStatus === 'NONE' && (
+                      <button
+                        className="nav-btn"
+                        disabled={isConnecting}
+                        onClick={() => handleConnect(prof.id)}
+                        style={{ fontSize: '0.75rem', padding: '0.25rem 0.75rem', margin: 0, flexShrink: 0 }}
+                      >
+                        {isConnecting ? '...' : 'Connect'}
+                      </button>
+                    )}
+                    {item.relationshipStatus === 'PENDING_SENT' && (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'var(--bg-tertiary)', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', flexShrink: 0 }}>
+                        Pending
+                      </span>
+                    )}
+                    {item.relationshipStatus === 'PENDING_RECEIVED' && (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', background: 'var(--bg-tertiary)', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', flexShrink: 0 }}>
+                        Request Received
+                      </span>
+                    )}
+                    {item.relationshipStatus === 'ACCEPTED' && (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--success, #10b981)', background: 'var(--bg-tertiary)', padding: '0.25rem 0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', flexShrink: 0 }}>
+                        Connected
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <div className="widget-item">
-              <div className="widget-info">
-                <span className="widget-title">Nova Tech Retail</span>
-                <span className="widget-subtitle">Verified Buyer • USA</span>
-              </div>
-              <button className="nav-btn" style={{ fontSize: '0.75rem', padding: '0.25rem 0.75rem', margin: 0 }}>Connect</button>
-            </div>
-            <div className="widget-item">
-              <div className="widget-info">
-                <span className="widget-title">Global Enterprise Corp</span>
-                <span className="widget-subtitle">Buyer & Supplier • UAE</span>
-              </div>
-              <button className="nav-btn" style={{ fontSize: '0.75rem', padding: '0.25rem 0.75rem', margin: 0 }}>Connect</button>
-            </div>
-          </div>
+          ) : (
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>No suggested connections available.</p>
+          )}
         </div>
 
         {/* Community Stats */}

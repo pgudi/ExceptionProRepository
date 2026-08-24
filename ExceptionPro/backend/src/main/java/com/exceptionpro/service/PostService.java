@@ -4,6 +4,7 @@ import com.exceptionpro.dto.PostRequest;
 import com.exceptionpro.dto.PostResponse;
 import com.exceptionpro.entity.*;
 import com.exceptionpro.entity.Comment;
+import com.exceptionpro.repository.BusinessPartnerRequestRepository;
 import com.exceptionpro.repository.CommentRepository;
 import com.exceptionpro.repository.PostRepository;
 import com.exceptionpro.repository.UserRepository;
@@ -22,13 +23,18 @@ public class PostService {
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
     private final PostReportRepository postReportRepository;
+    private final NotificationService notificationService;
+    private final BusinessPartnerRequestRepository partnerRequestRepository;
 
     public PostService(PostRepository postRepository, CommentRepository commentRepository,
-            UserRepository userRepository, PostReportRepository postReportRepository) {
+            UserRepository userRepository, PostReportRepository postReportRepository,
+            NotificationService notificationService, BusinessPartnerRequestRepository partnerRequestRepository) {
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
         this.userRepository = userRepository;
         this.postReportRepository = postReportRepository;
+        this.notificationService = notificationService;
+        this.partnerRequestRepository = partnerRequestRepository;
     }
 
     public PostResponse createPost(PostRequest request, String userEmail) {
@@ -36,7 +42,15 @@ public class PostService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         String name = resolveDisplayName(user);
-        String avatar = "https://ui-avatars.com/api/?name=" + name.replace(" ", "+") + "&background=random";
+        String avatar = null;
+        if ("Individual".equalsIgnoreCase(user.getAccountType()) && user.getIndividualProfile() != null) {
+            avatar = user.getIndividualProfile().getProfilePicture();
+        } else if (user.getCorporateProfile() != null) {
+            avatar = user.getCorporateProfile().getProfilePicture();
+        }
+        if (avatar == null || avatar.isBlank()) {
+            avatar = "https://ui-avatars.com/api/?name=" + name.replace(" ", "+") + "&background=random";
+        }
 
         Post post = new Post();
         post.setId(UUID.randomUUID());
@@ -67,6 +81,27 @@ public class PostService {
         post.setStatus("ACTIVE");
 
         Post saved = postRepository.save(post);
+
+        // Notify all accepted Business Partners about the new Post
+        List<BusinessPartnerRequest> acceptedPartnerships = partnerRequestRepository.findAcceptedPartnerships(user.getId());
+        for (BusinessPartnerRequest pr : acceptedPartnerships) {
+            User partnerUser = pr.getSender().getId().equals(user.getId()) ? pr.getReceiver() : pr.getSender();
+            String postDesc = saved.getPostDescription() != null ? saved.getPostDescription().trim() : "";
+            String snippet = postDesc.length() > 80 ? postDesc.substring(0, 80) + "..." : postDesc;
+            String msg = name + " published a new post: \"" + snippet + "\"";
+
+            notificationService.createNotification(
+                    partnerUser,
+                    user,
+                    "POSTS",
+                    "New Post from Business Partner",
+                    msg,
+                    null,
+                    saved.getId(),
+                    "POST"
+            );
+        }
+
         return mapToResponse(saved, user);
     }
 
@@ -81,17 +116,41 @@ public class PostService {
     public void likePost(UUID postId, String userEmail) {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("Post not found"));
-        User user = userRepository.findByEmail(userEmail)
+        User user = userRepository.findByEmailFetchProfiles(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
+        boolean newlyLiked = false;
         if (post.getLikedByUsers().contains(user)) {
             post.getLikedByUsers().remove(user);
             post.setNumLikes(Math.max(0, post.getNumLikes() - 1));
         } else {
             post.getLikedByUsers().add(user);
             post.setNumLikes(post.getNumLikes() + 1);
+            newlyLiked = true;
         }
         postRepository.save(post);
+
+        // Notify post author under MY_POST category if liked by another user
+        if (newlyLiked) {
+            User postAuthor = post.getUser();
+            if (postAuthor != null && !postAuthor.getId().equals(user.getId())) {
+                String likerName = resolveDisplayName(user);
+                String postDesc = post.getPostDescription() != null ? post.getPostDescription().trim() : "";
+                String snippet = postDesc.length() > 80 ? postDesc.substring(0, 80) + "..." : postDesc;
+                String msg = likerName + " liked your post: \"" + snippet + "\"";
+
+                notificationService.createNotification(
+                        postAuthor,
+                        user,
+                        "MY_POST",
+                        "Post Liked",
+                        msg,
+                        null,
+                        post.getId(),
+                        "POST"
+                );
+            }
+        }
     }
 
     public void addComment(UUID postId, String commentText, UUID parentId, String userEmail) {
@@ -118,6 +177,25 @@ public class PostService {
 
         post.setNumComments(post.getNumComments() + 1);
         postRepository.save(post);
+
+        // Notify post author under MY_POST category if commented on by another user
+        User postAuthor = post.getUser();
+        if (postAuthor != null && !postAuthor.getId().equals(user.getId())) {
+            String commenterName = resolveDisplayName(user);
+            String commentSnippet = commentText != null && commentText.length() > 80 ? commentText.substring(0, 80) + "..." : commentText;
+            String msg = commenterName + " commented on your post: \"" + commentSnippet + "\"";
+
+            notificationService.createNotification(
+                    postAuthor,
+                    user,
+                    "MY_POST",
+                    "New Comment on Your Post",
+                    msg,
+                    commentText,
+                    post.getId(),
+                    "POST"
+            );
+        }
     }
 
     public void deletePost(UUID postId, String userEmail) {
@@ -209,7 +287,20 @@ public class PostService {
         res.setUserId(post.getUser().getId());
         res.setUserEmail(post.getUser().getEmail());
         res.setUserName(post.getUserName());
-        res.setProfilePicture(post.getProfilePicture());
+        
+        String avatar = null;
+        User author = post.getUser();
+        if (author != null) {
+            if ("Individual".equalsIgnoreCase(author.getAccountType()) && author.getIndividualProfile() != null) {
+                avatar = author.getIndividualProfile().getProfilePicture();
+            } else if (author.getCorporateProfile() != null) {
+                avatar = author.getCorporateProfile().getProfilePicture();
+            }
+        }
+        if (avatar == null || avatar.isBlank()) {
+            avatar = post.getProfilePicture();
+        }
+        res.setProfilePicture(avatar);
         res.setAccountType(post.getAccountType());
         res.setPostDescription(post.getPostDescription());
 

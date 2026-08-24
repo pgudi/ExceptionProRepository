@@ -1,6 +1,7 @@
 package com.exceptionpro.controller;
 
 import com.exceptionpro.dto.PartnerSearchResponse;
+import com.exceptionpro.dto.PartnerRecommendationsResponse;
 import com.exceptionpro.service.PartnerService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,19 @@ public class UserController {
         }
         try {
             List<PartnerSearchResponse> results = partnerService.searchUsers(principal.getName(), query);
+            return ResponseEntity.ok(results);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/recommendations")
+    public ResponseEntity<?> getRecommendations(Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body(Map.of("message", "Unauthorized"));
+        }
+        try {
+            PartnerRecommendationsResponse results = partnerService.getRecommendations(principal.getName());
             return ResponseEntity.ok(results);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));

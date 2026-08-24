@@ -50,6 +50,19 @@ public class ProfileUpdateRequest {
     public String getState() { return state; }
     public void setState(String state) { this.state = state; }
 
+    private String coverPhoto;
+    private String profilePicture;
+    private String about;
+
+    public String getAbout() { return about; }
+    public void setAbout(String about) { this.about = about; }
+
+    public String getCoverPhoto() { return coverPhoto; }
+    public void setCoverPhoto(String coverPhoto) { this.coverPhoto = coverPhoto; }
+
+    public String getProfilePicture() { return profilePicture; }
+    public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
+
     public String getCountry() { return country; }
     public void setCountry(String country) { this.country = country; }
 }

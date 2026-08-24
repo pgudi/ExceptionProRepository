@@ -116,7 +116,6 @@ const Register: React.FC = () => {
                 <option value="Individual">Individual</option>
                 <option value="Buyer">Buyer</option>
                 <option value="Supplier">Supplier</option>
-                <option value="Buyer and Supplier">Buyer and Supplier</option>
               </select>
             </div>
 

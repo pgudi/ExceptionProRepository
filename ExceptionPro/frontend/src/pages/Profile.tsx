@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { CommentItem, PostAttachments } from './SocialFeed';
 import type { PostData } from './SocialFeed';
 import api from '../services/api';
+import LeftNavigation from '../components/LeftNavigation';
 
 const countries = [
   'India', 'United States', 'United Kingdom', 'Canada', 'Australia',
@@ -26,6 +27,9 @@ interface ProfileData {
   pincode?: string;
   state?: string;
   country?: string;
+  coverPhoto?: string;
+  profilePicture?: string;
+  about?: string;
 }
 
 const Profile: React.FC = () => {
@@ -37,6 +41,14 @@ const Profile: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const [coverPhoto, setCoverPhoto] = useState('');
+  const [profilePicture, setProfilePicture] = useState('');
+  const [about, setAbout] = useState('');
+  const [isEditingAbout, setIsEditingAbout] = useState(false);
+
+  const coverPhotoInputRef = useRef<HTMLInputElement>(null);
+  const profilePhotoInputRef = useRef<HTMLInputElement>(null);
 
   // Edit form states
   const [firstName, setFirstName] = useState('');
@@ -107,7 +119,7 @@ const Profile: React.FC = () => {
     return 'profile';
   });
   const [partnerTab, setPartnerTab] = useState<'search' | 'my-partners' | 'incoming' | 'outgoing'>('search');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [recommendationTitle, setRecommendationTitle] = useState('People you may know');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const [partnerError, setPartnerError] = useState<string | null>(null);
@@ -789,6 +801,9 @@ const Profile: React.FC = () => {
   };
 
   const initializeForm = (data: ProfileData) => {
+    setCoverPhoto(data.coverPhoto || '');
+    setProfilePicture(data.profilePicture || '');
+    setAbout(data.about || '');
     if (data.accountType === 'Individual') {
       setFirstName(data.firstName || '');
       setLastName(data.lastName || '');
@@ -832,14 +847,15 @@ const Profile: React.FC = () => {
     }
   };
 
-  const handleSearchUsers = async (q: string) => {
+  const handleSearchUsers = async () => {
     setSearching(true);
     setPartnerError(null);
     try {
-      const res = await api.get(`/api/users/search?query=${encodeURIComponent(q)}`);
-      setSearchResults(res.data);
+      const res = await api.get('/api/users/recommendations');
+      setSearchResults(res.data.users || []);
+      setRecommendationTitle(res.data.title || 'People you may know');
     } catch (err: any) {
-      setPartnerError(err.response?.data?.message || 'Failed to search users.');
+      setPartnerError(err.response?.data?.message || 'Failed to fetch recommendations.');
     } finally {
       setSearching(false);
     }
@@ -851,7 +867,7 @@ const Profile: React.FC = () => {
     try {
       await api.post('/api/partners/request', { receiverId });
       setPartnerSuccess('Business Partner Request sent successfully!');
-      handleSearchUsers(searchQuery);
+      handleSearchUsers();
       fetchOutgoingRequests();
       setTimeout(() => setPartnerSuccess(null), 3000);
     } catch (err: any) {
@@ -867,7 +883,7 @@ const Profile: React.FC = () => {
       setPartnerSuccess('Request accepted! You are now partners.');
       fetchIncomingRequests();
       fetchMyPartners();
-      handleSearchUsers(searchQuery);
+      handleSearchUsers();
       setTimeout(() => setPartnerSuccess(null), 3000);
     } catch (err: any) {
       setPartnerError(err.response?.data?.message || 'Failed to accept request.');
@@ -881,7 +897,7 @@ const Profile: React.FC = () => {
       await api.put(`/api/partners/requests/${requestId}/decline`);
       setPartnerSuccess('Request declined.');
       fetchIncomingRequests();
-      handleSearchUsers(searchQuery);
+      handleSearchUsers();
       setTimeout(() => setPartnerSuccess(null), 3000);
     } catch (err: any) {
       setPartnerError(err.response?.data?.message || 'Failed to decline request.');
@@ -898,7 +914,7 @@ const Profile: React.FC = () => {
       fetchOutgoingRequests();
       fetchIncomingRequests();
       fetchMyPartners();
-      handleSearchUsers(searchQuery);
+      handleSearchUsers();
       setTimeout(() => setPartnerSuccess(null), 3000);
     } catch (err: any) {
       setPartnerError(err.response?.data?.message || 'Failed to delete request.');
@@ -909,7 +925,7 @@ const Profile: React.FC = () => {
     fetchMyPartners();
     fetchIncomingRequests();
     fetchOutgoingRequests();
-    handleSearchUsers('');
+    handleSearchUsers();
   }, []);
 
   useEffect(() => {
@@ -973,6 +989,10 @@ const Profile: React.FC = () => {
       payload.country = country;
     }
 
+    payload.coverPhoto = coverPhoto;
+    payload.profilePicture = profilePicture;
+    payload.about = about;
+
     try {
       await api.put('/api/users/me', payload);
       setSuccess('Profile updated successfully!');
@@ -1018,6 +1038,197 @@ const Profile: React.FC = () => {
     }
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'cover' | 'profile') => {
+    if (!profile) return;
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const formData = new FormData();
+      formData.append('file', file);
+      setError(null);
+      setSuccess(null);
+      try {
+        const uploadRes = await api.post('/api/upload', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        const fileUrl = uploadRes.data.fileUrl;
+        
+        let updatedCover = coverPhoto;
+        let updatedProfile = profilePicture;
+        
+        if (type === 'cover') {
+          updatedCover = fileUrl;
+          setCoverPhoto(fileUrl);
+        } else {
+          updatedProfile = fileUrl;
+          setProfilePicture(fileUrl);
+        }
+        
+        // Save immediately
+        const payload: any = {};
+        if (profile?.accountType === 'Individual') {
+          payload.firstName = firstName || profile.firstName || '';
+          payload.lastName = lastName || profile.lastName || '';
+          payload.dob = dob || profile.dob || '';
+          payload.gender = gender || profile.gender || 'Male';
+        } else {
+          payload.organizationName = organizationName || profile.organizationName || '';
+          payload.legalName = legalName || profile.legalName || '';
+          payload.streetAddress = streetAddress || profile.streetAddress || '';
+          payload.city = city || profile.city || '';
+          payload.pincode = pincode || profile.pincode || '';
+          payload.state = state || profile.state || '';
+          payload.country = country || profile.country || 'India';
+        }
+        payload.coverPhoto = updatedCover;
+        payload.profilePicture = updatedProfile;
+        
+        await api.put('/api/users/me', payload);
+        setSuccess(`${type === 'cover' ? 'Cover' : 'Profile'} photo updated successfully!`);
+        fetchProfile();
+      } catch (err: any) {
+        setError(err.response?.data?.message || `Failed to upload ${type} photo.`);
+      }
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveCoverPhoto = async () => {
+    if (!profile) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      setCoverPhoto('');
+      const payload: any = {};
+      if (profile?.accountType === 'Individual') {
+        payload.firstName = firstName || profile.firstName || '';
+        payload.lastName = lastName || profile.lastName || '';
+        payload.dob = dob || profile.dob || '';
+        payload.gender = gender || profile.gender || 'Male';
+      } else {
+        payload.organizationName = organizationName || profile.organizationName || '';
+        payload.legalName = legalName || profile.legalName || '';
+        payload.streetAddress = streetAddress || profile.streetAddress || '';
+        payload.city = city || profile.city || '';
+        payload.pincode = pincode || profile.pincode || '';
+        payload.state = state || profile.state || '';
+        payload.country = country || profile.country || 'India';
+      }
+      payload.coverPhoto = '';
+      payload.profilePicture = profilePicture;
+      
+      await api.put('/api/users/me', payload);
+      setSuccess('Cover photo removed successfully!');
+      fetchProfile();
+    } catch (err: any) {
+      setError('Failed to remove cover photo.');
+    }
+  };
+
+  const handleRemoveProfilePicture = async () => {
+    if (!profile) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      setProfilePicture('');
+      const payload: any = {};
+      if (profile?.accountType === 'Individual') {
+        payload.firstName = firstName || profile.firstName || '';
+        payload.lastName = lastName || profile.lastName || '';
+        payload.dob = dob || profile.dob || '';
+        payload.gender = gender || profile.gender || 'Male';
+      } else {
+        payload.organizationName = organizationName || profile.organizationName || '';
+        payload.legalName = legalName || profile.legalName || '';
+        payload.streetAddress = streetAddress || profile.streetAddress || '';
+        payload.city = city || profile.city || '';
+        payload.pincode = pincode || profile.pincode || '';
+        payload.state = state || profile.state || '';
+        payload.country = country || profile.country || 'India';
+      }
+      payload.coverPhoto = coverPhoto;
+      payload.profilePicture = '';
+      
+      await api.put('/api/users/me', payload);
+      setSuccess('Profile photo removed successfully!');
+      fetchProfile();
+    } catch (err: any) {
+      setError('Failed to remove profile photo.');
+    }
+  };
+
+  const handleSaveAbout = async (newAboutText: string) => {
+    if (!profile) return;
+    setError(null);
+    setSuccess(null);
+    if (newAboutText.length > 2600) {
+      setError('About section cannot exceed 2,600 characters.');
+      return;
+    }
+    try {
+      const payload: any = {};
+      if (profile?.accountType === 'Individual') {
+        payload.firstName = firstName || profile.firstName || '';
+        payload.lastName = lastName || profile.lastName || '';
+        payload.dob = dob || profile.dob || '';
+        payload.gender = gender || profile.gender || 'Male';
+      } else {
+        payload.organizationName = organizationName || profile.organizationName || '';
+        payload.legalName = legalName || profile.legalName || '';
+        payload.streetAddress = streetAddress || profile.streetAddress || '';
+        payload.city = city || profile.city || '';
+        payload.pincode = pincode || profile.pincode || '';
+        payload.state = state || profile.state || '';
+        payload.country = country || profile.country || 'India';
+      }
+      payload.coverPhoto = coverPhoto;
+      payload.profilePicture = profilePicture;
+      payload.about = newAboutText;
+
+      await api.put('/api/users/me', payload);
+      setAbout(newAboutText);
+      setSuccess('About section updated successfully!');
+      setIsEditingAbout(false);
+      fetchProfile();
+    } catch (err: any) {
+      setError('Failed to update About section.');
+    }
+  };
+
+  const handleRemoveAbout = async () => {
+    if (!profile) return;
+    if (!window.confirm('Are you sure you want to remove your About section?')) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      const payload: any = {};
+      if (profile?.accountType === 'Individual') {
+        payload.firstName = firstName || profile.firstName || '';
+        payload.lastName = lastName || profile.lastName || '';
+        payload.dob = dob || profile.dob || '';
+        payload.gender = gender || profile.gender || 'Male';
+      } else {
+        payload.organizationName = organizationName || profile.organizationName || '';
+        payload.legalName = legalName || profile.legalName || '';
+        payload.streetAddress = streetAddress || profile.streetAddress || '';
+        payload.city = city || profile.city || '';
+        payload.pincode = pincode || profile.pincode || '';
+        payload.state = state || profile.state || '';
+        payload.country = country || profile.country || 'India';
+      }
+      payload.coverPhoto = coverPhoto;
+      payload.profilePicture = profilePicture;
+      payload.about = '';
+
+      await api.put('/api/users/me', payload);
+      setAbout('');
+      setSuccess('About section removed successfully!');
+      setIsEditingAbout(false);
+      fetchProfile();
+    } catch (err: any) {
+      setError('Failed to remove About section.');
+    }
+  };
+
   if (loading) {
     return <div className="main-content"><div className="glass-card text-center">Loading Profile...</div></div>;
   }
@@ -1029,56 +1240,7 @@ const Profile: React.FC = () => {
   return (
     <div className="feed-layout-container">
       {/* Left Sidebar */}
-      <aside className="feed-sidebar-left">
-        {/* User Card */}
-        <div className="glass-card" style={{ padding: '1.5rem', textAlign: 'center' }}>
-          <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'var(--accent-gradient)', margin: '0 auto 1rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '1.75rem', fontWeight: 'bold' }}>
-            {user?.email?.charAt(0).toUpperCase()}
-          </div>
-          <h4 style={{ margin: '0 0 0.25rem 0', color: 'var(--text-primary)', fontSize: '1rem', wordBreak: 'break-all' }}>{user?.email}</h4>
-          <span className="badge badge-individual" style={{ textTransform: 'capitalize', fontSize: '0.75rem', padding: '0.15rem 0.5rem' }}>
-            {user?.role === 'ROLE_ADMIN' ? 'Admin' : user?.accountType || 'Member'}
-          </span>
-        </div>
-
-        {/* Sidebar Navigation */}
-        <div className="glass-card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <a href="/feed" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/feed'); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-            Home
-          </a>
-          <a href="/profile" className={`sidebar-link ${activeTab === 'profile' && !isOtherProfile ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            My Profile
-          </a>
-          <a href="/profile?tab=partners" className={`sidebar-link ${activeTab === 'partners' || isOtherProfile ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/profile?tab=partners'); }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            Business Partners
-          </a>
-          {user?.role === 'ROLE_ADMIN' && (
-            <a href="/admin" className="sidebar-link" onClick={(e) => { e.preventDefault(); navigate('/admin'); }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
-              Admin Dashboard
-            </a>
-          )}
-        </div>
-      </aside>
+      <LeftNavigation activePage={activeTab === 'partners' || isOtherProfile ? 'partners' : 'profile'} />
 
       {/* Profile Details Column */}
       <div className="feed-center-column" style={{ maxWidth: '800px' }}>
@@ -1152,6 +1314,162 @@ const Profile: React.FC = () => {
 
               {error && <div className="alert-error">{error}</div>}
               {success && <div className="alert-success">{success}</div>}
+
+              {/* Cover Photo and Profile Picture Section */}
+              <div style={{ position: 'relative', marginBottom: '2.5rem', borderRadius: '12px', overflow: 'visible' }}>
+                {/* 1st Section: Cover Photo Banner */}
+                <div style={{
+                  height: '200px',
+                  background: coverPhoto ? `url(${getMediaUrl(coverPhoto)}) center/cover no-repeat` : 'var(--accent-gradient)',
+                  position: 'relative',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-color)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  {!coverPhoto && (
+                    <span style={{ color: 'rgba(255, 255, 255, 0.8)', fontWeight: '600', fontSize: '1rem', textShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>
+                      No Cover Photo Uploaded
+                    </span>
+                  )}
+                  {!isOtherProfile && (
+                    <div style={{ position: 'absolute', top: '12px', right: '12px', display: 'flex', gap: '8px', zIndex: 10 }}>
+                      <button
+                        type="button"
+                        className="nav-btn"
+                        style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', margin: 0 }}
+                        onClick={() => coverPhotoInputRef.current?.click()}
+                      >
+                        {coverPhoto ? 'Edit Cover' : 'Browse Cover'}
+                      </button>
+                      {coverPhoto && (
+                        <button
+                          type="button"
+                          className="nav-btn"
+                          style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', margin: 0, background: 'var(--error)' }}
+                          onClick={handleRemoveCoverPhoto}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    ref={coverPhotoInputRef}
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handlePhotoUpload(e, 'cover')}
+                  />
+                </div>
+
+                {/* 2nd Section: Profile Photo */}
+                <div style={{
+                  position: 'absolute',
+                  bottom: '-40px',
+                  left: '24px',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: '1rem',
+                  zIndex: 5
+                }}>
+                  <div style={{
+                    width: '90px',
+                    height: '90px',
+                    borderRadius: '50%',
+                    border: '4px solid var(--bg-primary)',
+                    background: profilePicture ? `url(${getMediaUrl(profilePicture)}) center/cover no-repeat` : 'var(--bg-secondary)',
+                    boxShadow: 'var(--shadow-md)',
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--text-muted)',
+                    fontSize: '1.75rem',
+                    fontWeight: 'bold',
+                    overflow: 'hidden'
+                  }}>
+                    {!profilePicture && (profile.firstName || profile.organizationName || profile.email).charAt(0).toUpperCase()}
+                  </div>
+                  {!isOtherProfile && (
+                    <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
+                      <button
+                        type="button"
+                        className="nav-btn"
+                        style={{ padding: '0.35rem 0.7rem', fontSize: '0.75rem', margin: 0 }}
+                        onClick={() => profilePhotoInputRef.current?.click()}
+                      >
+                        {profilePicture ? 'Edit Photo' : 'Browse Photo'}
+                      </button>
+                      {profilePicture && (
+                        <button
+                          type="button"
+                          className="nav-btn"
+                          style={{ padding: '0.35rem 0.7rem', fontSize: '0.75rem', margin: 0, background: 'var(--error)' }}
+                          onClick={handleRemoveProfilePicture}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    ref={profilePhotoInputRef}
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handlePhotoUpload(e, 'profile')}
+                  />
+                </div>
+
+                {/* First Section Action Area: Message button Just Below Cover Image Right Side */}
+                <div style={{
+                  position: 'absolute',
+                  bottom: '-38px',
+                  right: '16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  zIndex: 10
+                }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    id="profile-message-btn"
+                    data-testid="profile-message-btn"
+                    style={{
+                      margin: 0,
+                      padding: '0.45rem 1.1rem',
+                      width: 'auto',
+                      fontSize: '0.85rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      borderRadius: '8px',
+                      boxShadow: 'var(--shadow-sm)',
+                      background: 'var(--accent-gradient)'
+                    }}
+                    onClick={() => {
+                      const name = profile.accountType === 'Individual'
+                        ? `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || profile.email
+                        : profile.organizationName || profile.email;
+                      window.dispatchEvent(new CustomEvent('openChatWithUser', {
+                        detail: {
+                          email: profile.email,
+                          name,
+                          avatar: profilePicture,
+                          accountType: profile.accountType,
+                          id: profile.id
+                        }
+                      }));
+                    }}
+                  >
+                    <span>💬</span> Message
+                  </button>
+                </div>
+              </div>
+              <div style={{ height: '40px' }}></div>
 
               <form onSubmit={handleSave}>
                 <div className="form-row">
@@ -1321,6 +1639,95 @@ const Profile: React.FC = () => {
                   <button type="submit" className="btn-primary" style={{ marginTop: '2rem' }}>Save Changes</button>
                 )}
               </form>
+
+              {/* About Section */}
+              <div className="separator" style={{ margin: '2.5rem 0 1.5rem 0' }}>About</div>
+              
+              <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '10px', border: '1px solid var(--border-color)', position: 'relative' }}>
+                {isEditingAbout ? (
+                  <div>
+                    <textarea
+                      className="form-input"
+                      rows={5}
+                      style={{
+                        minHeight: '120px',
+                        resize: 'vertical',
+                        background: 'var(--bg-primary)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '8px',
+                        fontSize: '0.95rem',
+                        padding: '0.75rem',
+                        fontFamily: 'var(--font-family)',
+                        width: '100%',
+                        marginBottom: '0.5rem'
+                      }}
+                      placeholder="Write something about yourself (max 2,600 characters)..."
+                      value={about}
+                      onChange={(e) => setAbout(e.target.value.slice(0, 2600))}
+                      maxLength={2600}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                      <span>{about.length} / 2,600 characters</span>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          className="nav-btn"
+                          style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', background: 'var(--accent-gradient)', color: '#fff', border: 'none', borderRadius: '6px' }}
+                          onClick={() => handleSaveAbout(about)}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="nav-btn"
+                          style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', background: 'var(--bg-tertiary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '6px' }}
+                          onClick={() => {
+                            setAbout(profile?.about || '');
+                            setIsEditingAbout(false);
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    {about ? (
+                      <p style={{ whiteSpace: 'pre-wrap', fontSize: '0.95rem', lineHeight: '1.5', color: 'var(--text-primary)' }}>
+                        {about}
+                      </p>
+                    ) : (
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontStyle: 'italic' }}>
+                        No about details added yet.
+                      </p>
+                    )}
+                    
+                    {!isOtherProfile && (
+                      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+                        <button
+                          type="button"
+                          className="nav-btn"
+                          style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', margin: 0 }}
+                          onClick={() => setIsEditingAbout(true)}
+                        >
+                          {about ? 'Edit About' : 'Add About'}
+                        </button>
+                        {about && (
+                          <button
+                            type="button"
+                            className="nav-btn"
+                            style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', margin: 0, background: 'var(--error)' }}
+                            onClick={handleRemoveAbout}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {!isOtherProfile && (
                 <>
@@ -1741,30 +2148,12 @@ const Profile: React.FC = () => {
             {/* TAB: DIRECTORY SEARCH */}
             {partnerTab === 'search' && (
               <div>
-                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Search registered users by name, email, organization..."
-                    style={{ margin: 0, background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      handleSearchUsers(e.target.value);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    style={{ width: 'auto', margin: 0, padding: '0.5rem 1.5rem', borderRadius: '8px' }}
-                    onClick={() => handleSearchUsers(searchQuery)}
-                  >
-                    Search
-                  </button>
-                </div>
+                <h3 className="section-title" style={{ fontSize: '1.15rem', color: 'var(--text-primary)', marginBottom: '1.5rem' }}>
+                  {recommendationTitle}
+                </h3>
 
                 {searching ? (
-                  <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Searching directory...</p>
+                  <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Loading recommendations...</p>
                 ) : searchResults.length > 0 ? (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
                     {searchResults.map((res) => {
@@ -1896,7 +2285,7 @@ const Profile: React.FC = () => {
                     })}
                   </div>
                 ) : (
-                  <p style={{ textAlign: 'center', color: 'var(--text-muted)', margin: '2rem 0' }}>No users found in directory.</p>
+                  <p style={{ textAlign: 'center', color: 'var(--text-muted)', margin: '2rem 0' }}>No recommendations found.</p>
                 )}
               </div>
             )}
